@@ -26,7 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "9"
+APP_VERSION = "10"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -408,18 +408,14 @@ HTML = '''<!doctype html>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#05060b;--text:#eef1f7;--hint:#8f98aa;--accent:#8b5cff;--accent2:#25d0e6;--line:rgba(255,255,255,.10)}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:hidden}
-#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-#mesh{position:absolute;inset:-45%;background:conic-gradient(from 0deg at 50% 50%,#7b5cff,#1fb6ff,#25d0e6,#2ee6a8,#ffd166,#ff4fa3,#a855f7,#7b5cff);filter:blur(80px);opacity:.42;animation:spin 46s linear infinite;mix-blend-mode:screen}
-@keyframes spin{to{transform:rotate(360deg)}}
-#bg .blob{position:absolute;border-radius:50%;filter:blur(72px);mix-blend-mode:screen;opacity:.72;animation:drift 26s ease-in-out infinite}
-#bg .blob:nth-child(2){width:56vmax;height:56vmax;left:-14%;top:-10%;background:radial-gradient(circle at 35% 35%,#7b5cff,transparent 62%)}
-#bg .blob:nth-child(3){width:46vmax;height:46vmax;right:-14%;top:2%;background:radial-gradient(circle at 60% 40%,#1fb6ff,transparent 62%);animation-duration:31s;animation-delay:-6s}
-#bg .blob:nth-child(4){width:40vmax;height:40vmax;left:22%;top:26%;background:radial-gradient(circle at 50% 50%,#25d0e6,transparent 62%);animation-duration:24s;animation-delay:-12s}
-#bg .blob:nth-child(5){width:44vmax;height:44vmax;left:-8%;bottom:-16%;background:radial-gradient(circle at 50% 50%,#ff4fa3,transparent 62%);animation-duration:28s;animation-delay:-18s}
-#bg .blob:nth-child(6){width:38vmax;height:38vmax;right:-6%;bottom:-10%;background:radial-gradient(circle at 50% 50%,#2ee6a8,transparent 62%);animation-duration:34s;animation-delay:-9s}
-#bg .blob:nth-child(7){width:32vmax;height:32vmax;right:14%;top:38%;background:radial-gradient(circle at 50% 50%,#ffd166,transparent 62%);animation-duration:22s;animation-delay:-15s}
-#bg .blob:nth-child(8){width:36vmax;height:36vmax;left:34%;bottom:2%;background:radial-gradient(circle at 50% 50%,#a855f7,transparent 62%);animation-duration:29s;animation-delay:-22s}
-@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(9%,-11%,0) scale(1.2)}50%{transform:translate3d(-7%,8%,0) scale(.9)}75%{transform:translate3d(5%,6%,0) scale(1.1)}}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;transform:translateZ(0)}
+#mesh{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,#7b5cff,#1fb6ff,#25d0e6,#2ee6a8,#ffd166,#ff4fa3,#a855f7,#7b5cff);opacity:.28}
+#bg .blob{position:absolute;border-radius:50%;opacity:.60;animation:drift 30s ease-in-out infinite;will-change:transform}
+#bg .blob:nth-child(2){width:78vmax;height:78vmax;left:-22%;top:-18%;background:radial-gradient(circle at 50% 50%,#7b5cff 0%,rgba(123,92,255,.5) 38%,transparent 72%)}
+#bg .blob:nth-child(3){width:66vmax;height:66vmax;right:-20%;top:-2%;background:radial-gradient(circle at 50% 50%,#1fb6ff 0%,rgba(31,182,255,.5) 38%,transparent 72%);animation-duration:36s;animation-delay:-8s}
+#bg .blob:nth-child(4){width:60vmax;height:60vmax;left:-12%;bottom:-20%;background:radial-gradient(circle at 50% 50%,#ff4fa3 0%,rgba(255,79,163,.5) 38%,transparent 72%);animation-duration:33s;animation-delay:-16s}
+#bg .blob:nth-child(5){width:54vmax;height:54vmax;right:-10%;bottom:-14%;background:radial-gradient(circle at 50% 50%,#2ee6a8 0%,rgba(46,230,168,.5) 38%,transparent 72%);animation-duration:40s;animation-delay:-22s}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(6%,-7%,0) scale(1.12)}}
 #veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,6,11,.20) 0%,rgba(5,6,11,.48) 42%,rgba(5,6,11,.78) 100%)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--line);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
 main{position:relative;z-index:2;padding-bottom:112px}
@@ -494,14 +490,14 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
 .inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none}
 .primary{width:100%;padding:16px;margin-top:20px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 45%,#25d0e6 75%,#2ee6a8 100%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
 .primary:active{transform:scale(.975)}
+@media (prefers-reduced-motion: reduce){#bg .blob{animation:none}}
 </style>
 </head>
 <body>
 <div id="bg">
   <div id="mesh"></div>
-  <span class="blob"></span><span class="blob"></span><span class="blob"></span>
-  <span class="blob"></span><span class="blob"></span><span class="blob"></span>
-  <span class="blob"></span>
+  <span class="blob"></span><span class="blob"></span>
+  <span class="blob"></span><span class="blob"></span>
 </div>
 <div id="veil"></div>
 <div id="err"></div>
