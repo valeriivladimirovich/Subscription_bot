@@ -26,6 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
+APP_VERSION = "3"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -282,6 +283,7 @@ HTML = '''<!doctype html>
 :root{--bg:#0f1115;--card:#181c23;--card2:#20252e;--text:#e9ecf1;--hint:#8b93a1;--accent:#4c8dff;--line:#252b35}
 body.tg{--bg:var(--tg-theme-bg-color,#0f1115);--card:var(--tg-theme-secondary-bg-color,#181c23);--card2:var(--tg-theme-secondary-bg-color,#20252e);--text:var(--tg-theme-text-color,#e9ecf1);--hint:var(--tg-theme-hint-color,#8b93a1);--accent:var(--tg-theme-button-color,#4c8dff)}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+#err{display:none;margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:#3a1d22;color:#ffb3b3;font-size:12.5px;line-height:1.4}
 header{padding:18px 16px 10px}
 h1{margin:0 0 4px;font-size:22px;letter-spacing:-.4px}
 .sub{margin:0 0 12px;font-size:13px;color:var(--hint);line-height:1.4}
@@ -338,6 +340,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
 </style>
 </head>
 <body>
+<div id="err"></div>
 <main>
   <section class="screen active" id="screen-catalog">
     <header>
@@ -384,254 +387,306 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
 
 <script>
-const DATA = __DATA__;
-const BOT = "__BOT__";
-const tg = window.Telegram ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); document.body.classList.add("tg"); }
+(function(){
+  var BOT = "__BOT__";
+  var VER = "__VER__";
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  if (tg) { try { tg.ready(); tg.expand(); document.body.classList.add("tg"); } catch(e){} }
 
-const KEY = "subs_v1";
-let state = { items: [] };
-let me = null;
-let cloud = false;
+  var DATA = {};
+  var state = { items: [] };
+  var me = null;
+  var cloud = false;
+  var KEY = "subs_v1";
 
-function syncToServer(){
-  if (!tg || !tg.initData) return;
-  fetch("/api/sync", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ init_data: tg.initData, items: state.items })
-  }).catch(function () {});
-}
+  function $(id){ return document.getElementById(id); }
 
-function save(){
-  const raw = JSON.stringify(state);
-  try { localStorage.setItem(KEY, raw); } catch (e) {}
-  if (tg && tg.CloudStorage) {
-    try {
-      tg.CloudStorage.setItem(KEY, raw, function (err) { if (!err) { cloud = true; } });
-    } catch (e) {}
+  function showErr(msg){
+    var el = $("err");
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = "Ошибка: " + msg;
   }
-  syncToServer();
-}
 
-function loadState(done){
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) { const p = JSON.parse(raw); if (p && p.items) state = p; }
-  } catch (e) {}
-  if (tg && tg.CloudStorage) {
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function addDays(n){ var d = new Date(); d.setDate(d.getDate() + n); return iso(d); }
+  function parseDate(s){ var a = String(s).split("-").map(Number); return new Date(a[0], (a[1]||1)-1, a[2]||1); }
+  function daysLeft(s){ var t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(s) - t) / 86400000); }
+  function fmtDate(s){ try { return parseDate(s).toLocaleDateString("ru-RU", { day:"numeric", month:"long" }); } catch(e){ return s; } }
+  function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
+  function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
+
+  function save(){
+    var raw = JSON.stringify(state);
+    try { localStorage.setItem(KEY, raw); } catch(e){}
+    if (tg && tg.CloudStorage) {
+      try {
+        tg.CloudStorage.setItem(KEY, raw, function(err){ if (!err) { cloud = true; } });
+      } catch(e){}
+    }
+    if (tg && tg.initData) {
+      try {
+        fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ init_data: tg.initData, items: state.items })
+        });
+      } catch(e){}
+    }
+  }
+
+  function loadLocal(){
     try {
-      tg.CloudStorage.getItem(KEY, function (err, value) {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var p = JSON.parse(raw); if (p && Array.isArray(p.items)) state = p; }
+    } catch(e){}
+  }
+
+  function loadCloud(){
+    if (!tg || !tg.CloudStorage) return;
+    try {
+      tg.CloudStorage.getItem(KEY, function(err, value){
         if (!err && value) {
           try {
-            const p = JSON.parse(value);
-            if (p && Array.isArray(p.items)) { state = p; cloud = true; }
-          } catch (e) {}
+            var p = JSON.parse(value);
+            if (p && Array.isArray(p.items)) { state = p; cloud = true; renderAll(); }
+          } catch(e){}
         }
-        done();
-        syncToServer();
       });
-      return;
-    } catch (e) {}
+    } catch(e){}
   }
-  done();
-  syncToServer();
-}
 
-function whoAmI(){
-  if (!tg || !tg.initData) { renderProfile(); return; }
-  fetch("/api/me", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ init_data: tg.initData })
-  }).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.ok) { me = d; }
-    renderProfile();
-  }).catch(function () { renderProfile(); });
-}
+  function whoAmI(){
+    if (!tg || !tg.initData) { renderProfile(); return; }
+    try {
+      fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.ok) { me = d; }
+        renderProfile();
+      }).catch(function(){ renderProfile(); });
+    } catch(e){ renderProfile(); }
+  }
 
-function pad(n){ return (n < 10 ? "0" : "") + n; }
-function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
-function addDays(n){ const d = new Date(); d.setDate(d.getDate() + n); return iso(d); }
-function parseDate(s){ const a = String(s).split("-").map(Number); return new Date(a[0], (a[1]||1)-1, a[2]||1); }
-function daysLeft(s){ const t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(s) - t) / 86400000); }
-function fmtDate(s){ try { return parseDate(s).toLocaleDateString("ru-RU", { day:"numeric", month:"long" }); } catch (e) { return s; } }
-function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
-function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
-
-const q = document.getElementById("q");
-const catList = document.getElementById("cat-list");
-const sheet = document.getElementById("sheet");
-const backdrop = document.getElementById("backdrop");
-
-function renderCatalog(){
-  const s = (q.value || "").trim().toLowerCase();
-  const keys = Object.keys(DATA).filter(function(k){
-    const d = DATA[k];
-    return !s || d.name.toLowerCase().indexOf(s) >= 0 || k.indexOf(s) >= 0;
-  });
-  if (!keys.length) { catList.innerHTML = '<div class="empty">Не нашлось. Напиши боту — добавим инструкцию.</div>'; return; }
-  catList.innerHTML = keys.map(function(k){
-    const d = DATA[k];
-    return '<button class="card" data-k="' + k + '"><span class="emoji">' + d.emoji + '</span>' +
-      '<span class="txt"><b>' + d.name + '</b><small>' + d.where + '</small></span>' +
-      '<span class="chev">›</span></button>';
-  }).join("");
-  catList.querySelectorAll("[data-k]").forEach(function(b){
-    b.addEventListener("click", function(){ openService(b.getAttribute("data-k")); });
-  });
-}
-
-function showSheet(){ sheet.classList.add("show"); backdrop.classList.add("show"); }
-function closeSheet(){ sheet.classList.remove("show"); backdrop.classList.remove("show"); }
-backdrop.addEventListener("click", closeSheet);
-
-function openService(k){
-  const d = DATA[k];
-  const steps = d.steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
-  document.getElementById("sheet-body").innerHTML =
-    '<div class="sheet-head"><span class="emoji big">' + d.emoji + '</span>' +
-    '<div><b>' + d.name + '</b><small>' + d.where + '</small></div></div>' +
-    '<ol>' + steps + '</ol>' +
-    (d.note ? '<div class="note">' + d.note + '</div>' : "") +
-    '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
-  document.getElementById("usebtn").addEventListener("click", function(){ openForm(k); });
-  showSheet();
-}
-
-function openForm(k){
-  const d = DATA[k];
-  document.getElementById("sheet-body").innerHTML =
-    '<div class="sheet-head"><span class="emoji big">' + d.emoji + '</span>' +
-    '<div><b>' + d.name + '</b><small>Сумма и дата списания</small></div></div>' +
-    '<label class="lbl">Сколько платишь, ₽</label>' +
-    '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299">' +
-    '<label class="lbl">Период</label>' +
-    '<select class="inp" id="f-period"><option value="month">в месяц</option><option value="year">в год</option></select>' +
-    '<label class="lbl">Дата следующего списания</label>' +
-    '<input class="inp" id="f-date" type="date" value="' + addDays(30) + '">' +
-    '<button class="primary" id="savebtn">Сохранить</button>';
-  document.getElementById("savebtn").addEventListener("click", function(){
-    const price = parseInt(document.getElementById("f-price").value || "0", 10);
-    if (!price || price <= 0) {
-      if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); }
+  function renderCatalog(){
+    var s = (($("q").value) || "").trim().toLowerCase();
+    var keys = Object.keys(DATA).filter(function(k){
+      var d = DATA[k];
+      return !s || (d.name || "").toLowerCase().indexOf(s) >= 0 || k.indexOf(s) >= 0;
+    });
+    var box = $("cat-list");
+    if (!keys.length) {
+      box.innerHTML = '<div class="empty">' +
+        (Object.keys(DATA).length
+          ? "Не нашлось. Напиши боту — добавим инструкцию."
+          : "Сервисы не загрузились. Закрой и открой приложение заново.") +
+        "</div>";
       return;
     }
-    const period = document.getElementById("f-period").value;
-    const next = document.getElementById("f-date").value || addDays(30);
-    state.items.push({
-      id: String(Date.now()) + Math.floor(Math.random()*1000),
-      key: k, name: d.name, emoji: d.emoji,
-      price: price, period: period, next: next,
-      status: "active", notified: ""
+    box.innerHTML = keys.map(function(k){
+      var d = DATA[k];
+      return '<button class="card" data-k="' + k + '"><span class="emoji">' + (d.emoji || "") + '</span>' +
+        '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
+        '<span class="chev">›</span></button>';
+    }).join("");
+    var btns = box.querySelectorAll("[data-k]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function(){
+        openService(this.getAttribute("data-k"));
+      });
+    }
+  }
+
+  function showSheet(){ $("sheet").classList.add("show"); $("backdrop").classList.add("show"); }
+  function closeSheet(){ $("sheet").classList.remove("show"); $("backdrop").classList.remove("show"); }
+
+  function openService(k){
+    var d = DATA[k];
+    if (!d) return;
+    var steps = d.steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+    $("sheet-body").innerHTML =
+      '<div class="sheet-head"><span class="emoji big">' + (d.emoji || "") + '</span>' +
+      '<div><b>' + d.name + '</b><small>' + (d.where || "") + '</small></div></div>' +
+      '<ol>' + steps + '</ol>' +
+      (d.note ? '<div class="note">' + d.note + '</div>' : "") +
+      '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
+    $("usebtn").addEventListener("click", function(){ openForm(k); });
+    showSheet();
+  }
+
+  function openForm(k){
+    var d = DATA[k];
+    if (!d) return;
+    $("sheet-body").innerHTML =
+      '<div class="sheet-head"><span class="emoji big">' + (d.emoji || "") + '</span>' +
+      '<div><b>' + d.name + '</b><small>Сумма и дата списания</small></div></div>' +
+      '<label class="lbl">Сколько платишь, ₽</label>' +
+      '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299">' +
+      '<label class="lbl">Период</label>' +
+      '<select class="inp" id="f-period"><option value="month">в месяц</option><option value="year">в год</option></select>' +
+      '<label class="lbl">Дата следующего списания</label>' +
+      '<input class="inp" id="f-date" type="date" value="' + addDays(30) + '">' +
+      '<button class="primary" id="savebtn">Сохранить</button>';
+    $("savebtn").addEventListener("click", function(){
+      var price = parseInt($("f-price").value || "0", 10);
+      if (!price || price <= 0) {
+        if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); }
+        return;
+      }
+      state.items.push({
+        id: String(Date.now()) + Math.floor(Math.random() * 1000),
+        key: k, name: d.name, emoji: d.emoji || "",
+        price: price,
+        period: $("f-period").value,
+        next: $("f-date").value || addDays(30),
+        status: "active", notified: ""
+      });
+      save(); closeSheet(); renderAll(); switchTab("mine");
     });
-    save(); closeSheet(); renderAll(); switchTab("mine");
-  });
-  showSheet();
-}
-
-function renderMine(){
-  const act = state.items.filter(function(i){ return i.status === "active"; })
-    .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
-  let m = 0, y = 0;
-  act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
-  let html = '<div class="totals"><div><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
-             '<div><small>В год</small><b>' + fmt(y) + '</b></div></div>';
-  if (!act.length) {
-    html += '<div class="empty">Пока пусто. Открой каталог и добавь подписку — посчитаем, сколько уходит.</div>';
-  }
-  act.forEach(function(i){
-    const dl = daysLeft(i.next);
-    const tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-    html += '<div class="row"><span class="emoji">' + i.emoji + '</span>' +
-      '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
-      (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail +
-      '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
-  });
-  document.getElementById("mine-list").innerHTML = html;
-  document.querySelectorAll("[data-cancel]").forEach(function(b){
-    b.addEventListener("click", function(){
-      const id = b.getAttribute("data-cancel");
-      state.items.forEach(function(i){ if (i.id === id) { i.status = "cancelled"; i.cancelledAt = iso(new Date()); } });
-      save(); renderAll();
-    });
-  });
-}
-
-function renderCal(){
-  const act = state.items.filter(function(i){ return i.status === "active"; })
-    .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
-  if (!act.length) {
-    document.getElementById("cal-list").innerHTML = '<div class="empty">Добавь подписки — здесь появится лента списаний по датам.</div>';
-    return;
-  }
-  document.getElementById("cal-list").innerHTML = act.map(function(i){
-    const dl = daysLeft(i.next);
-    const soon = dl >= 0 && dl <= 7;
-    const tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-    return '<div class="calrow' + (soon ? " soon" : "") + '">' +
-      '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
-      '<div class="txt"><b>' + i.emoji + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
-  }).join("");
-}
-
-function renderProfile(){
-  html += '<h3>Хранение</h3><div class="card2"><b>' +
-    (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
-    '<p class="muted">' + (cloud
-      ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: твой Telegram ID, название сервиса, сумма и дата списания. Ни имени, ни карты, ни переписки."
-      : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
+    showSheet();
   }
 
-  const cancelled = state.items.filter(function(i){ return i.status === "cancelled"; });
-  let saved = 0;
-  cancelled.forEach(function(i){ saved += monthly(i); });
-
-  let html = '<h3>Аккаунт</h3>' + acc;
-  html += '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
-          '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
-
-  if (cancelled.length) {
-    html += '<h3>История</h3>';
-    cancelled.forEach(function(i){
-      html += '<div class="row"><span class="emoji">' + i.emoji + '</span>' +
+  function renderMine(){
+    var act = state.items.filter(function(i){ return i.status === "active"; })
+      .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
+    var m = 0, y = 0;
+    act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
+    var html = '<div class="totals"><div><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
+               '<div><small>В год</small><b>' + fmt(y) + '</b></div></div>';
+    if (!act.length) {
+      html += '<div class="empty">Пока пусто. Открой каталог и добавь подписку — посчитаем, сколько уходит.</div>';
+    }
+    act.forEach(function(i){
+      var dl = daysLeft(i.next);
+      var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+      html += '<div class="row"><span class="emoji">' + (i.emoji || "") + '</span>' +
         '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
-        (i.cancelledAt ? " · отменено " + fmtDate(i.cancelledAt) : "") + '</small></div></div>';
+        (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail +
+        '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
+    });
+    $("mine-list").innerHTML = html;
+    var btns = document.querySelectorAll("[data-cancel]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function(){
+        var id = this.getAttribute("data-cancel");
+        state.items.forEach(function(it){
+          if (it.id === id) { it.status = "cancelled"; it.cancelledAt = iso(new Date()); }
+        });
+        save(); renderAll();
+      });
+    }
+  }
+
+  function renderCal(){
+    var act = state.items.filter(function(i){ return i.status === "active"; })
+      .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
+    if (!act.length) {
+      $("cal-list").innerHTML = '<div class="empty">Добавь подписки — здесь появится лента списаний по датам.</div>';
+      return;
+    }
+    $("cal-list").innerHTML = act.map(function(i){
+      var dl = daysLeft(i.next);
+      var soon = dl >= 0 && dl <= 7;
+      var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+      return '<div class="calrow' + (soon ? " soon" : "") + '">' +
+        '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
+        '<div class="txt"><b>' + (i.emoji || "") + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
+    }).join("");
+  }
+
+  function renderProfile(){
+    var acc;
+    if (me && me.ok) {
+      var name = me.username ? "@" + me.username : (me.first_name || "Ваш аккаунт");
+      acc = '<div class="card2"><b>' + name + '<span class="badge">проверен</span></b>' +
+            '<p class="muted">Telegram ID ' + me.id + '. Подписки привязаны к этому аккаунту: сменишь телефон — список останется.</p></div>';
+    } else {
+      acc = '<div class="card2"><b>Аккаунт не подтверждён</b>' +
+            '<p class="muted">Открой приложение кнопкой в чате с ботом — тогда данные привяжутся к твоему Telegram ID.</p></div>';
+    }
+
+    var cancelled = state.items.filter(function(i){ return i.status === "cancelled"; });
+    var saved = 0;
+    cancelled.forEach(function(i){ saved += monthly(i); });
+
+    var html = '<h3>Аккаунт</h3>' + acc;
+    html += '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
+            '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
+
+    if (cancelled.length) {
+      html += '<h3>История</h3>';
+      cancelled.forEach(function(i){
+        html += '<div class="row"><span class="emoji">' + (i.emoji || "") + '</span>' +
+          '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
+          (i.cancelledAt ? " · отменено " + fmtDate(i.cancelledAt) : "") + '</small></div></div>';
+      });
+    }
+
+    html += '<h3>Напоминания</h3><div class="card2"><b>За 3 дня до списания</b>' +
+      '<p class="muted">Бот напишет в чат и подскажет, как отменить.</p></div>';
+
+    html += '<h3>Хранение</h3><div class="card2"><b>' +
+      (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
+      '<p class="muted">' + (cloud
+        ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: Telegram ID, название сервиса, сумма и дата списания."
+        : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
+
+    $("profile-body").innerHTML = html;
+  }
+
+  function renderAll(){
+    try { renderCatalog(); } catch(e){ showErr("каталог: " + e.message); }
+    try { renderMine(); } catch(e){ showErr("мои: " + e.message); }
+    try { renderCal(); } catch(e){ showErr("календарь: " + e.message); }
+    try { renderProfile(); } catch(e){ showErr("профиль: " + e.message); }
+  }
+
+  function switchTab(name){
+    var screens = document.querySelectorAll(".screen");
+    for (var i = 0; i < screens.length; i++) { screens[i].classList.remove("active"); }
+    var el = $("screen-" + name);
+    if (el) el.classList.add("active");
+    var tabs = document.querySelectorAll(".tab");
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].classList.toggle("active", tabs[j].getAttribute("data-tab") === name);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function renderTabs(){
+    var tabs = document.querySelectorAll(".tab");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function(){
+        switchTab(this.getAttribute("data-tab"));
+      });
+    }
+  }
+
+  function loadServices(){
+    return fetch("/api/services?v=" + VER, { cache: "no-store" })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ DATA = d || {}; })
+      .catch(function(e){ showErr("каталог: " + e.message); });
+  }
+
+  function boot(){
+    try { renderTabs(); } catch(e){ showErr("вкладки: " + e.message); }
+    loadServices().then(function(){
+      try { loadLocal(); } catch(e){}
+      renderAll();
+      try { loadCloud(); } catch(e){}
+      whoAmI();
     });
   }
 
-  html += '<h3>Напоминания</h3><div class="card2"><b>За 3 дня до списания</b>' +
-    '<p class="muted">Бот напишет в чат и подскажет, как отменить. Работает, пока ты не отключишь подписку вручную.</p></div>';
+  $("backdrop").addEventListener("click", closeSheet);
+  $("q").addEventListener("input", function(){ try { renderCatalog(); } catch(e){} });
 
-  html += '<h3>Хранение</h3><div class="card2"><b>' +
-    (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
-    '<p class="muted">' + (cloud
-      ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На нашем сервере твоих данных нет."
-      : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
-
-  document.getElementById("profile-body").innerHTML = html;
-}
-
-function renderAll(){ renderCatalog(); renderMine(); renderCal(); renderProfile(); }
-
-function switchTab(name){
-  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
-  const el = document.getElementById("screen-" + name);
-  if (el) el.classList.add("active");
-  document.querySelectorAll(".tab").forEach(function(t){
-    t.classList.toggle("active", t.getAttribute("data-tab") === name);
-  });
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll(".tab").forEach(function(t){
-  t.addEventListener("click", function(){ switchTab(t.getAttribute("data-tab")); });
-});
-q.addEventListener("input", renderCatalog);
-
-renderAll();
-loadState(function(){ renderAll(); });
-whoAmI();
+  boot();
+})();
 </script>
 </body>
 </html>'''
@@ -639,7 +694,10 @@ whoAmI();
 
 def welcome_kb():
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("Открыть приложение", web_app=WebAppInfo(url=BASE_URL + "/"))
+        InlineKeyboardButton(
+            "Открыть приложение",
+            web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION),
+        )
     ]])
 
 
@@ -689,8 +747,19 @@ application = None
 
 
 async def handle_index(request):
-    html = HTML.replace("__DATA__", json.dumps(SERVICES, ensure_ascii=False)).replace("__BOT__", BOT_USERNAME)
-    return web.Response(text=html, content_type="text/html")
+    html = HTML.replace("__BOT__", BOT_USERNAME).replace("__VER__", APP_VERSION)
+    return web.Response(
+        text=html,
+        content_type="text/html",
+        headers={"Cache-Control": "no-store, max-age=0"},
+    )
+
+
+async def handle_services(request):
+    return web.json_response(
+        SERVICES,
+        headers={"Cache-Control": "no-store, max-age=0"},
+    )
 
 
 async def handle_health(request):
@@ -814,12 +883,16 @@ async def main():
 
     await application.bot.set_webhook(BASE_URL + "/" + TOKEN, drop_pending_updates=True)
     await application.bot.set_chat_menu_button(
-        menu_button=MenuButtonWebApp(text="Подписки", web_app=WebAppInfo(url=BASE_URL + "/"))
+        menu_button=MenuButtonWebApp(
+            text="Подписки",
+            web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION),
+        )
     )
-    log.info("Menu button set")
+    log.info("Menu button set, app version %s", APP_VERSION)
 
     app = web.Application()
     app.router.add_get("/", handle_index)
+    app.router.add_get("/api/services", handle_services)
     app.router.add_get("/health", handle_health)
     app.router.add_post("/api/me", handle_me)
     app.router.add_post("/api/sync", handle_sync)
@@ -831,7 +904,7 @@ async def main():
 
     asyncio.create_task(reminder_loop())
 
-    log.info("Mini App: %s/", BASE_URL)
+    log.info("Mini App: %s/?v=%s", BASE_URL, APP_VERSION)
     log.info("Application started")
     await asyncio.Event().wait()
 
