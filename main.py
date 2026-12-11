@@ -6,7 +6,9 @@ import hmac
 import hashlib
 import asyncio
 import logging
+import calendar
 import urllib.parse
+from datetime import date, datetime
 
 from aiohttp import web
 from telegram import (
@@ -33,6 +35,10 @@ if not BASE_URL.startswith("https://"):
     raise SystemExit(1)
 
 log.info("TOKEN OK, length=%s", len(TOKEN))
+
+STORE_PATH = "reminders.json"
+store = {"users": {}}
+store_lock = asyncio.Lock()
 
 SERVICES = {
     "yandex": {
@@ -148,12 +154,36 @@ SERVICES = {
 WELCOME = (
     "👋 <b>Отмена подписок</b>\n\n"
     "Каталог сервисов, счётчик твоих подписок и календарь списаний.\n\n"
-    "Подписки привязаны к твоему Telegram ID — при смене телефона не потеряются."
+    "Подписки привязаны к твоему Telegram ID — при смене телефона не потеряются.\n"
+    "За 3 дня до списания я напишу сюда."
 )
 
 
+def load_store():
+    global store
+    try:
+        with open(STORE_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and isinstance(data.get("users"), dict):
+            store = data
+            log.info("Store loaded: %s users", len(store["users"]))
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        log.warning("Store load failed: %s", e)
+
+
+def save_store():
+    try:
+        tmp = STORE_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(store, f, ensure_ascii=False)
+        os.replace(tmp, STORE_PATH)
+    except Exception as e:
+        log.warning("Store save failed: %s", e)
+
+
 def validate_init_data(init_data: str):
-    """Проверка подписи Telegram WebApp. Возвращает данные пользователя или None."""
     if not init_data:
         return None
     try:
@@ -191,6 +221,53 @@ def validate_init_data(init_data: str):
         "username": user.get("username", ""),
         "first_name": user.get("first_name", ""),
     }
+
+
+def parse_d(s):
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except Exception:
+        return None
+
+
+def advance(d, period):
+    if period == "year":
+        y = d.year + 1
+        day = min(d.day, calendar.monthrange(y, d.month)[1])
+        return date(y, d.month, day)
+    m, y = d.month + 1, d.year
+    if m > 12:
+        m, y = 1, y + 1
+    day = min(d.day, calendar.monthrange(y, m)[1])
+    return date(y, m, day)
+
+
+def clean_items(raw):
+    out = []
+    if not isinstance(raw, list):
+        return out
+    for it in raw[:100]:
+        if not isinstance(it, dict):
+            continue
+        d = parse_d(it.get("next"))
+        if not d:
+            continue
+        try:
+            price = int(it.get("price") or 0)
+        except Exception:
+            price = 0
+        out.append({
+            "id": str(it.get("id") or "")[:40],
+            "key": str(it.get("key") or "")[:40],
+            "name": str(it.get("name") or "")[:60],
+            "emoji": str(it.get("emoji") or "")[:8],
+            "price": price,
+            "period": "year" if it.get("period") == "year" else "month",
+            "next": d.isoformat(),
+            "status": "cancelled" if it.get("status") == "cancelled" else "active",
+            "notified": str(it.get("notified") or "")[:10],
+        })
+    return out
 
 
 HTML = '''<!doctype html>
@@ -317,16 +394,24 @@ let state = { items: [] };
 let me = null;
 let cloud = false;
 
+function syncToServer(){
+  if (!tg || !tg.initData) return;
+  fetch("/api/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ init_data: tg.initData, items: state.items })
+  }).catch(function () {});
+}
+
 function save(){
   const raw = JSON.stringify(state);
   try { localStorage.setItem(KEY, raw); } catch (e) {}
   if (tg && tg.CloudStorage) {
     try {
-      tg.CloudStorage.setItem(KEY, raw, function (err) {
-        if (!err) { cloud = true; }
-      });
+      tg.CloudStorage.setItem(KEY, raw, function (err) { if (!err) { cloud = true; } });
     } catch (e) {}
   }
+  syncToServer();
 }
 
 function loadState(done){
@@ -344,11 +429,13 @@ function loadState(done){
           } catch (e) {}
         }
         done();
+        syncToServer();
       });
       return;
     } catch (e) {}
   }
   done();
+  syncToServer();
 }
 
 function whoAmI(){
@@ -436,7 +523,7 @@ function openForm(k){
       id: String(Date.now()) + Math.floor(Math.random()*1000),
       key: k, name: d.name, emoji: d.emoji,
       price: price, period: period, next: next,
-      status: "active"
+      status: "active", notified: ""
     });
     save(); closeSheet(); renderAll(); switchTab("mine");
   });
@@ -516,21 +603,16 @@ function renderProfile(){
     });
   }
 
+  html += '<h3>Напоминания</h3><div class="card2"><b>За 3 дня до списания</b>' +
+    '<p class="muted">Бот напишет в чат и подскажет, как отменить. Работает, пока ты не отключишь подписку вручную.</p></div>';
+
   html += '<h3>Хранение</h3><div class="card2"><b>' +
     (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
     '<p class="muted">' + (cloud
       ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На нашем сервере твоих данных нет."
       : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
 
-  html += '<h3>Премиум</h3><div class="card2"><b>Безлимит и напоминания</b>' +
-    '<p class="muted">Бот напишет за 3 дня до списания и подскажет, как отменить. 299 ₽/мес.</p>' +
-    '<button class="primary" id="prem">Подключить</button></div>';
-
   document.getElementById("profile-body").innerHTML = html;
-  document.getElementById("prem").addEventListener("click", function(){
-    const msg = "Оплата появится в следующем обновлении";
-    if (tg && tg.showAlert) { tg.showAlert(msg); } else { alert(msg); }
-  });
 }
 
 function renderAll(){ renderCatalog(); renderMine(); renderCal(); renderProfile(); }
@@ -630,6 +712,81 @@ async def handle_me(request):
     return web.json_response({"ok": False})
 
 
+async def handle_sync(request):
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False})
+    res = validate_init_data(body.get("init_data", ""))
+    if not res:
+        return web.json_response({"ok": False})
+    items = clean_items(body.get("items"))
+    async with store_lock:
+        store["users"][str(res["id"])] = {
+            "username": res["username"],
+            "items": items,
+            "updated": int(time.time()),
+        }
+        save_store()
+    log.info("Sync user id=%s items=%s", res["id"], len(items))
+    return web.json_response({"ok": True, "items": len(items)})
+
+
+async def check_reminders():
+    today = date.today()
+    changed = False
+    async with store_lock:
+        for uid, u in list(store["users"].items()):
+            for it in u.get("items", []):
+                if it.get("status") != "active":
+                    continue
+                d = parse_d(it.get("next"))
+                if not d:
+                    continue
+                moved = False
+                while d < today:
+                    d = advance(d, it.get("period", "month"))
+                    moved = True
+                if moved:
+                    it["next"] = d.isoformat()
+                    changed = True
+                days = (d - today).days
+                if days < 0 or days > 3:
+                    continue
+                if it.get("notified") == today.isoformat():
+                    continue
+                when = "сегодня" if days == 0 else f"через {days} дн."
+                text = (
+                    f"⏰ <b>{it.get('emoji','')} {it.get('name','')}</b>\n\n"
+                    f"{when} спишут {it.get('price',0)} ₽.\n"
+                    f"Дата: {d.strftime('%d.%m.%Y')}.\n\n"
+                    "Если подписка не нужна — открой приложение и отмени по инструкции."
+                )
+                try:
+                    await application.bot.send_message(
+                        chat_id=int(uid), text=text, parse_mode="HTML",
+                        reply_markup=welcome_kb(),
+                    )
+                    it["notified"] = today.isoformat()
+                    changed = True
+                    log.info("Reminder sent uid=%s item=%s days=%s", uid, it.get("name"), days)
+                except Exception as e:
+                    log.warning("Reminder failed uid=%s: %s", uid, e)
+        if changed:
+            save_store()
+
+
+async def reminder_loop():
+    await asyncio.sleep(20)
+    log.info("Reminders loop started")
+    while True:
+        try:
+            await check_reminders()
+        except Exception as e:
+            log.exception("Reminder loop error: %s", e)
+        await asyncio.sleep(1800)
+
+
 async def handle_webhook(request):
     try:
         data = await request.json()
@@ -642,6 +799,8 @@ async def handle_webhook(request):
 
 async def main():
     global application, BOT_USERNAME
+
+    load_store()
 
     application = Application.builder().token(TOKEN).build()
     application.add_handler(CommandHandler("start", start))
@@ -666,11 +825,14 @@ async def main():
     app.router.add_get("/", handle_index)
     app.router.add_get("/health", handle_health)
     app.router.add_post("/api/me", handle_me)
+    app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", PORT).start()
+
+    asyncio.create_task(reminder_loop())
 
     log.info("Mini App: %s/", BASE_URL)
     log.info("Application started")
