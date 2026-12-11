@@ -26,7 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "5"
+APP_VERSION = "6"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -42,7 +42,6 @@ store = {"users": {}}
 store_lock = asyncio.Lock()
 
 SERVICES = {
-    # ---------- видео ----------
     "yandex": {"name": "Яндекс Плюс", "emoji": "🟡", "where": "сайт или приложение",
         "steps": ["Открой plus.yandex.ru и войди в аккаунт", "Раздел «Подписка» → «Отменить подписку»", "Подтверди отмену"],
         "note": "Доступ сохранится до конца оплаченного периода."},
@@ -72,24 +71,22 @@ SERVICES = {
         "note": "Если подписка через МТС — отменяется в приложении МТС."},
     "amediateka": {"name": "Амедиатека", "emoji": "🎪", "where": "сайт или приложение",
         "steps": ["Открой amediateka.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Может идти через Амедиа или партнёра — тогда отменяй там."},
+        "note": "Может идти через партнёра — тогда отменяй там."},
     "viju": {"name": "Viju", "emoji": "👁️", "where": "сайт или приложение",
         "steps": ["Открой viju.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
         "note": "Отмена действует до конца оплаченного периода."},
     "megogo": {"name": "Megogo", "emoji": "🟣", "where": "сайт или приложение",
         "steps": ["Открой megogo.net → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил именно подписку, а не пробный период."},
+        "note": "Проверь, что отключил подписку, а не пробный период."},
     "smotrim": {"name": "Смотрим", "emoji": "📡", "where": "сайт или приложение",
         "steps": ["Открой smotrim.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
         "note": "Доступ сохранится до конца оплаченного периода."},
     "tricolor": {"name": "Триколор Кино и ТВ", "emoji": "🛰️", "where": "сайт или приложение",
         "steps": ["Открой id.tricolor.tv → войди", "Раздел «Мои подписки»", "«Отключить» → подтверди"],
-        "note": "Оборудование при этом остаётся у тебя, отключается только пакет."},
+        "note": "Оборудование остаётся у тебя, отключается только пакет."},
     "netflix": {"name": "Netflix", "emoji": "🍎", "where": "только сайт",
         "steps": ["Открой netflix.com/account", "Раздел «Membership»", "«Cancel Membership» → подтверди"],
         "note": "В РФ работает только с зарубежной картой или через посредника."},
-
-    # ---------- музыка ----------
     "spotify": {"name": "Spotify", "emoji": "🎧", "where": "только сайт",
         "steps": ["Открой account.spotify.com в браузере", "Раздел «План» → «Изменить план»", "Прокрути вниз → «Отменить Premium»"],
         "note": "В приложении отменить нельзя, только через сайт."},
@@ -105,8 +102,6 @@ SERVICES = {
     "ytpremium": {"name": "YouTube Premium", "emoji": "▶️", "where": "только сайт",
         "steps": ["Открой youtube.com/paid_memberships", "Найди свою подписку", "«Отменить» → подтверди"],
         "note": "Если оформлено через Apple — отменяй в подписках Apple ID."},
-
-    # ---------- облака и диски ----------
     "yandex360": {"name": "Яндекс 360", "emoji": "☁️", "where": "сайт или приложение",
         "steps": ["Открой 360.yandex.ru → войди", "Раздел «Подписка»", "«Отменить» → подтверди"],
         "note": "После отмены лишние файлы станут доступны только для чтения."},
@@ -115,7 +110,7 @@ SERVICES = {
         "note": "Проверь, что тариф не входит в подписку Mail.ru Combo."},
     "icloud": {"name": "iCloud+", "emoji": "🍏", "where": "iPhone / iPad",
         "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки» → iCloud+", "«Отменить подписку»"],
-        "note": "При отмене место уменьшится до 5 ГБ, лишние фото перестанут синхронизироваться."},
+        "note": "При отмене место уменьшится до 5 ГБ."},
     "googleone": {"name": "Google One", "emoji": "🔷", "where": "сайт или приложение",
         "steps": ["Открой one.google.com", "Раздел «Настройки»", "«Отменить подписку» → подтверди"],
         "note": "После отмены место уменьшится до 15 ГБ."},
@@ -124,9 +119,7 @@ SERVICES = {
         "note": "Файлы сверх лимита останутся, но новые не загрузятся."},
     "onedrive": {"name": "OneDrive", "emoji": "🌐", "where": "только сайт",
         "steps": ["Открой account.microsoft.com/services", "Найди OneDrive", "«Отменить» → подтверди"],
-        "note": "Может быть частью Microsoft 365 — проверь, что отменяешь именно нужное."},
-
-    # ---------- ИИ и программы ----------
+        "note": "Может быть частью Microsoft 365 — проверь, что отменяешь нужное."},
     "chatgpt": {"name": "ChatGPT Plus", "emoji": "🤖", "where": "только сайт",
         "steps": ["Открой chatgpt.com → Settings", "Раздел «Subscription»", "«Cancel plan» → подтверди"],
         "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
@@ -141,7 +134,7 @@ SERVICES = {
         "note": "Скачанные работы остаются у тебя."},
     "figma": {"name": "Figma", "emoji": "🧩", "where": "только сайт",
         "steps": ["Открой figma.com → Settings", "Раздел «Plans»", "«Downgrade» → подтверди"],
-        "note": "Проекты останутся, но часть функций станет платной по лимитам."},
+        "note": "Проекты останутся, часть функций станет платной по лимитам."},
     "ms365": {"name": "Microsoft 365", "emoji": "🪟", "where": "только сайт",
         "steps": ["Открой account.microsoft.com/services", "Найди Microsoft 365", "«Отменить» → подтверди"],
         "note": "После отмены Word и Excel перейдут в режим чтения."},
@@ -150,15 +143,13 @@ SERVICES = {
         "note": "При отмене годового плана может быть штраф за досрочное расторжение."},
     "kaspersky": {"name": "Kaspersky", "emoji": "🛡️", "where": "сайт или приложение",
         "steps": ["Открой my.kaspersky.com", "Раздел «Подписки»", "«Отключить автопродление»"],
-        "note": "Отключай именно автопродление, лицензия продолжит работать до конца срока."},
+        "note": "Отключай автопродление, лицензия работает до конца срока."},
     "perplexity": {"name": "Perplexity Pro", "emoji": "🔎", "where": "только сайт",
         "steps": ["Открой perplexity.ai → Settings", "Раздел «Subscription»", "«Cancel» → подтверди"],
         "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
     "zoom": {"name": "Zoom", "emoji": "📹", "where": "только сайт",
         "steps": ["Открой zoom.us → Profile", "Раздел «Billing»", "«Cancel Subscription» → подтверди"],
-        "note": "Бесплатный тариф останется, но встречи ограничатся 40 минутами."},
-
-    # ---------- маркетплейсы и доставка ----------
+        "note": "Бесплатный тариф останется, встречи ограничатся 40 минутами."},
     "ozon": {"name": "Ozon Premium", "emoji": "🔵", "where": "сайт или приложение",
         "steps": ["Открой ozon.ru → профиль", "Раздел «Ozon Premium»", "«Отключить» → подтверди"],
         "note": "Проверь, не оплачен ли год вперёд — тогда деньги не вернут."},
@@ -173,21 +164,19 @@ SERVICES = {
         "note": "Бесплатная доставка перестанет действовать сразу."},
     "kuper": {"name": "Купер", "emoji": "🥕", "where": "приложение",
         "steps": ["Открой приложение Купер", "Профиль → «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не только уведомления."},
-
-    # ---------- банки и бонусы ----------
+        "note": "Проверь, что отключил подписку, а не уведомления."},
     "sber": {"name": "СберПрайм", "emoji": "🟢", "where": "СберБанк Онлайн",
         "steps": ["СберБанк Онлайн → «СберПрайм»", "Раздел «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не только уведомления."},
+        "note": "Проверь, что отключил подписку, а не уведомления."},
     "tbank": {"name": "Т-Банк Pro", "emoji": "🟡", "where": "приложение банка",
         "steps": ["Открой приложение Т-Банка", "Профиль → «Pro»", "«Отключить» → подтверди"],
-        "note": "Кэшбэк и проценты по счёту вернутся к базовым."},
+        "note": "Кэшбэк и проценты вернутся к базовым."},
     "alfa": {"name": "Альфа-Смарт", "emoji": "🔴", "where": "приложение банка",
         "steps": ["Открой Альфа-Мобайл", "Раздел «Альфа-Смарт»", "«Отключить» → подтверди"],
         "note": "Проверь, не привязана ли подписка к пакету услуг."},
     "vtb": {"name": "ВТБ Привилегия", "emoji": "🔵", "where": "приложение банка",
         "steps": ["Открой ВТБ Онлайн", "Раздел «Привилегия»", "«Отключить» → подтверди"],
-        "note": "Условия пакета могут требовать минимальный остаток на счёте."},
+        "note": "Условия пакета могут требовать минимальный остаток."},
     "gazprom": {"name": "Газпром Бонус", "emoji": "⛽", "where": "приложение",
         "steps": ["Открой приложение «Газпром Бонус»", "Профиль → «Подписка»", "«Отключить» → подтверди"],
         "note": "Проверь, не входит ли в зарплатный пакет."},
@@ -197,8 +186,6 @@ SERVICES = {
     "beeline": {"name": "Билайн Premium", "emoji": "🟡", "where": "приложение",
         "steps": ["Открой «Мой Билайн»", "Раздел «Подписки»", "«Отключить» → подтверди"],
         "note": "Проверь, что подписка не входит в тарифный план."},
-
-    # ---------- книги ----------
     "litres": {"name": "Литрес", "emoji": "📚", "where": "сайт или приложение",
         "steps": ["Открой litres.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
         "note": "Купленные книги остаются у тебя навсегда."},
@@ -210,12 +197,10 @@ SERVICES = {
         "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
     "storytel": {"name": "Storytel", "emoji": "🎧", "where": "сайт или приложение",
         "steps": ["Открой storytel.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отменил подписку, а не только продление пробного периода."},
-
-    # ---------- игры ----------
+        "note": "Проверь, что отменил подписку, а не пробный период."},
     "psplus": {"name": "PlayStation Plus", "emoji": "🎮", "where": "на консоли",
         "steps": ["Настройки → «Управление учётной записью»", "«Подписки»", "«Отключить автоматическое продление»"],
-        "note": "Отключай автопродление — иначе спишут за следующий период."},
+        "note": "Отключай автопродление, иначе спишут за следующий период."},
     "gamepass": {"name": "Xbox Game Pass", "emoji": "🟩", "where": "только сайт",
         "steps": ["Открой account.microsoft.com/services", "Найди Game Pass", "«Отключить периодическое списание»"],
         "note": "Игры перестанут запускаться после окончания срока."},
@@ -225,14 +210,12 @@ SERVICES = {
     "geforce": {"name": "GeForce Now", "emoji": "🖥️", "where": "только сайт",
         "steps": ["Открой geforce.com/account", "Раздел «Membership»", "«Cancel» → подтверди"],
         "note": "Доступ закроется в конце оплаченного периода."},
-
-    # ---------- знакомства и обучение ----------
     "tinder": {"name": "Tinder", "emoji": "🔥", "where": "приложение",
         "steps": ["Открой Tinder → профиль", "«Управление подпиской»", "«Отменить подписку» → подтверди"],
         "note": "Если оплата через Apple или Google — отменяй в подписках магазина."},
     "mamba": {"name": "Мамба", "emoji": "💬", "where": "сайт или приложение",
         "steps": ["Открой mamba.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил именно подписку, а не отдельную услугу."},
+        "note": "Проверь, что отключил подписку, а не отдельную услугу."},
     "skyeng": {"name": "Skyeng", "emoji": "🗣️", "where": "сайт или приложение",
         "steps": ["Открой skyeng.ru → личный кабинет", "Раздел «Оплата»", "«Отменить занятия» → подтверди"],
         "note": "Если куплен пакет уроков — уточни условия возврата."},
@@ -241,9 +224,7 @@ SERVICES = {
         "note": "Доступ к курсу может остаться до конца оплаченного срока."},
     "puzzle": {"name": "Puzzle English", "emoji": "🧠", "where": "сайт или приложение",
         "steps": ["Открой puzzle-english.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил автопродление, а не только уведомления."},
-
-    # ---------- прочее ----------
+        "note": "Проверь, что отключил автопродление."},
     "telegram": {"name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram",
         "steps": ["Настройки → Telegram Premium", "«Отключить Premium»", "Подтверди отмену"],
         "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
@@ -261,7 +242,7 @@ SERVICES = {
 WELCOME = (
     "🟣 <b>SubOff</b> — подписки под контролем\n\n"
     "Сколько уходит в месяц, когда следующее списание и как отменить любую подписку за минуту.\n\n"
-    "Всё внутри приложения: каталог 12 сервисов, твои подписки с суммами, календарь списаний.\n\n"
+    "Всё внутри приложения: каталог сервисов, твои подписки с суммами, календарь списаний.\n\n"
     "За 3 дня до списания напишу сюда."
 )
 
@@ -382,83 +363,110 @@ HTML = '''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Подписки</title>
+<title>SubOff</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0f1115;--card:#181c23;--card2:#20252e;--text:#e9ecf1;--hint:#8b93a1;--accent:#4c8dff;--line:#252b35}
-body.tg{--bg:var(--tg-theme-bg-color,#0f1115);--card:var(--tg-theme-secondary-bg-color,#181c23);--card2:var(--tg-theme-secondary-bg-color,#20252e);--text:var(--tg-theme-text-color,#e9ecf1);--hint:var(--tg-theme-hint-color,#8b93a1);--accent:var(--tg-theme-button-color,#4c8dff)}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
-#err{display:none;margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:#3a1d22;color:#ffb3b3;font-size:12.5px;line-height:1.4}
-header{padding:18px 16px 10px}
-h1{margin:0 0 4px;font-size:22px;letter-spacing:-.4px}
-.sub{margin:0 0 12px;font-size:13px;color:var(--hint);line-height:1.4}
-h3{margin:20px 0 8px;font-size:14px;color:var(--hint);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
-#q{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none}
-#q::placeholder{color:var(--hint)}
-main{padding-bottom:86px}
-.screen{display:none;padding:0 16px 16px}
+:root{--bg:#06070c;--text:#eef1f7;--hint:#8b94a6;--accent:#8b5cff;--accent2:#25d0e6;--line:rgba(255,255,255,.10)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:hidden}
+#aurora{position:fixed;inset:-25%;z-index:0;filter:blur(70px);opacity:.8;pointer-events:none}
+#aurora i{position:absolute;display:block;border-radius:50%;mix-blend-mode:screen;animation:float 22s ease-in-out infinite}
+#aurora i:nth-child(1){width:54vmax;height:54vmax;left:-10%;top:-8%;background:radial-gradient(circle at 35% 35%,#7b5cff,transparent 62%)}
+#aurora i:nth-child(2){width:46vmax;height:46vmax;right:-12%;top:6%;background:radial-gradient(circle at 60% 40%,#1fb6ff,transparent 62%);animation-duration:27s;animation-delay:-7s}
+#aurora i:nth-child(3){width:44vmax;height:44vmax;left:4%;bottom:-14%;background:radial-gradient(circle at 50% 50%,#ff4fa3,transparent 62%);animation-duration:24s;animation-delay:-13s}
+#aurora i:nth-child(4){width:38vmax;height:38vmax;right:0;bottom:-8%;background:radial-gradient(circle at 50% 50%,#25d0e6,transparent 62%);animation-duration:29s;animation-delay:-19s}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(8%,-10%,0) scale(1.18)}66%{transform:translate3d(-9%,7%,0) scale(.92)}}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,7,12,.32) 0%,rgba(6,7,12,.62) 45%,rgba(6,7,12,.82) 100%)}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--line);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
+main{position:relative;z-index:2;padding-bottom:112px}
+#err{display:none;margin:10px 16px 0;padding:10px 12px;border-radius:14px;background:rgba(255,80,80,.14);border:1px solid rgba(255,120,120,.3);color:#ffc2c2;font-size:12.5px;line-height:1.4}
+header{padding:20px 18px 10px}
+.kicker{font-size:12px;letter-spacing:2.4px;text-transform:uppercase;color:var(--hint);margin-bottom:8px}
+h1{margin:0 0 6px;font-size:30px;line-height:1.1;letter-spacing:-1px;font-weight:700;background:linear-gradient(120deg,#fff 20%,#c9b8ff 60%,#8fe6ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sub{margin:0 0 16px;font-size:13.5px;color:var(--hint);line-height:1.45}
+h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-transform:uppercase;letter-spacing:1.4px}
+.screen{display:none;padding:0 16px 20px}
 .screen.active{display:block}
-.list{display:flex;flex-direction:column;gap:8px}
-.card{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .08s}
-.card:active{transform:scale(.985)}
-.emoji{font-size:22px;line-height:1}
-.emoji.big{font-size:30px}
-.txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.txt b{font-size:15px;font-weight:600}
+.list{display:flex;flex-direction:column;gap:10px}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--hint)}
+#q{width:100%;padding:14px 16px 14px 42px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--text);font-size:15px;outline:none;font-family:inherit}
+#q::placeholder{color:var(--hint)}
+.card{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:20px;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,box-shadow .2s}
+.card:active{transform:scale(.975)}
+.emoji{font-size:24px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.emoji.big{font-size:34px}
+.txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.txt b{font-size:15.5px;font-weight:600;letter-spacing:-.2px}
 .txt small{font-size:12px;color:var(--hint);line-height:1.35}
-.chev{color:var(--hint);font-size:20px}
-.empty{padding:24px 8px;color:var(--hint);font-size:14px;text-align:center;line-height:1.5}
-.totals{display:flex;gap:10px;margin-bottom:14px}
-.totals>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.totals small{display:block;font-size:12px;color:var(--hint);margin-bottom:4px}
-.totals b{font-size:20px;letter-spacing:-.5px}
-.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
-.mini{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--hint);font-size:12px;font-weight:600;cursor:pointer}
-.calrow{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
-.calrow.soon{border-color:var(--accent)}
-.calrow .date{display:flex;flex-direction:column;min-width:92px}
+.chev{color:var(--hint);font-size:20px;opacity:.7}
+.empty{padding:30px 10px;color:var(--hint);font-size:14px;text-align:center;line-height:1.55}
+.totals{display:flex;gap:10px;margin-bottom:16px}
+.totals>div{flex:1;border-radius:20px;padding:16px}
+.totals small{display:block;font-size:11.5px;color:var(--hint);margin-bottom:6px;letter-spacing:.4px}
+.totals b{font-size:22px;letter-spacing:-.7px;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;margin-bottom:10px}
+.mini{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:transform .12s}
+.mini:active{transform:scale(.94)}
+.calrow{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:20px;margin-bottom:10px}
+.calrow.soon{border-color:rgba(139,92,255,.55);box-shadow:0 0 0 1px rgba(139,92,255,.25),0 10px 34px rgba(80,40,200,.3)}
+.calrow .date{display:flex;flex-direction:column;min-width:96px}
 .calrow .date b{font-size:13px}
 .calrow .date small{font-size:11px;color:var(--hint)}
-.card2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card2{border-radius:20px;padding:18px}
 .card2 b{font-size:15px}
-.muted{font-size:13px;color:var(--hint);line-height:1.45;margin:6px 0 0}
-.badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:8px;background:rgba(76,141,255,.15);color:var(--accent);font-size:11px;font-weight:700;vertical-align:middle}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:7}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer}
-.tab span{font-size:19px;line-height:1}
-.tab small{font-size:10px;font-weight:600}
-.tab.active{color:var(--accent)}
-#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+.muted{font-size:13px;color:var(--hint);line-height:1.5;margin:8px 0 0}
+.badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:9px;background:rgba(139,92,255,.22);color:#c9b8ff;font-size:10.5px;font-weight:700;letter-spacing:.4px;vertical-align:middle}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+.track{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .25s;flex:0 0 auto}
+.track.on{background:linear-gradient(120deg,#8b5cff,#25d0e6)}
+.knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,.9,.2,1);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.track.on .knob{transform:translateX(22px)}
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:8px;border-radius:26px;z-index:7}
+#ind{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px) / 4);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .34s cubic-bezier(.3,.9,.2,1);z-index:1}
+.tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer;transition:color .25s}
+.tab svg{width:21px;height:21px}
+.tab small{font-size:10px;font-weight:600;letter-spacing:.2px}
+.tab.active{color:#fff}
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s;z-index:8}
 #backdrop.show{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);z-index:9;max-height:88vh;overflow:auto;background:var(--card2);border-radius:20px 20px 0 0;padding:8px 16px 24px}
+.sheet{position:fixed;left:0;right:0;bottom:0;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.85,.2,1);z-index:9;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:10px 18px calc(26px + env(safe-area-inset-bottom))}
 .sheet.show{transform:translateY(0)}
-.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 14px}
-.sheet-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-.sheet-head b{font-size:18px;display:block}
+.grab{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:8px auto 18px}
+.sheet-head{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.sheet-head b{font-size:19px;display:block;letter-spacing:-.3px}
 .sheet-head small{font-size:12px;color:var(--hint)}
-ol{margin:0 0 14px;padding-left:20px}
-li{margin-bottom:10px;font-size:15px;line-height:1.45}
-.note{font-size:12.5px;color:var(--hint);line-height:1.45;margin-bottom:16px}
-.lbl{display:block;font-size:12px;color:var(--hint);margin:14px 0 6px}
-.inp{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none;font-family:inherit}
-.primary{width:100%;padding:14px;margin-top:16px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+ol{margin:0 0 16px;padding-left:0;list-style:none;counter-reset:s}
+li{counter-increment:s;margin-bottom:12px;font-size:15px;line-height:1.45;padding-left:38px;position:relative}
+li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#c9b8ff;background:rgba(139,92,255,.18);border:1px solid rgba(139,92,255,.3)}
+.note{font-size:12.5px;color:var(--hint);line-height:1.5;margin-bottom:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.lbl{display:block;font-size:12px;color:var(--hint);margin:16px 0 8px;letter-spacing:.3px}
+.inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none}
+.primary{width:100%;padding:16px;margin-top:20px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 55%,#25d0e6);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
+.primary:active{transform:scale(.975)}
 </style>
 </head>
 <body>
+<div id="aurora"><i></i><i></i><i></i><i></i></div>
+<div id="veil"></div>
 <div id="err"></div>
 <main>
   <section class="screen active" id="screen-catalog">
     <header>
+      <div class="kicker">SubOff</div>
       <h1>Каталог</h1>
       <p class="sub">Выбери сервис — покажу, как отписаться</p>
-      <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
+      </div>
     </header>
     <div id="cat-list" class="list"></div>
   </section>
 
   <section class="screen" id="screen-mine">
     <header>
+      <div class="kicker">SubOff</div>
       <h1>Мои подписки</h1>
       <p class="sub">Сколько уходит и когда спишут</p>
     </header>
@@ -467,6 +475,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
 
   <section class="screen" id="screen-cal">
     <header>
+      <div class="kicker">SubOff</div>
       <h1>Календарь</h1>
       <p class="sub">Ближайшие списания по датам</p>
     </header>
@@ -475,6 +484,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
 
   <section class="screen" id="screen-profile">
     <header>
+      <div class="kicker">SubOff</div>
       <h1>Профиль</h1>
       <p class="sub">Аккаунт, экономия, история</p>
     </header>
@@ -482,15 +492,28 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   </section>
 </main>
 
-<nav class="tabs">
-  <button class="tab active" data-tab="catalog"><span>📚</span><small>Каталог</small></button>
-  <button class="tab" data-tab="mine"><span>💳</span><small>Мои</small></button>
-  <button class="tab" data-tab="cal"><span>📅</span><small>Календарь</small></button>
-  <button class="tab" data-tab="profile"><span>👤</span><small>Профиль</small></button>
+<nav class="tabs glass" id="tabs">
+  <div id="ind"></div>
+  <button class="tab active" data-tab="catalog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+    <small>Каталог</small>
+  </button>
+  <button class="tab" data-tab="mine">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M2.5 10h19"/></svg>
+    <small>Мои</small>
+  </button>
+  <button class="tab" data-tab="cal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
+    <small>Календарь</small>
+  </button>
+  <button class="tab" data-tab="profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
+    <small>Профиль</small>
+  </button>
 </nav>
 
 <div id="backdrop"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
+<div class="sheet glass" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
 
 <script>
 (function(){
@@ -504,9 +527,35 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   var me = null;
   var cloud = false;
   var KEY = "subs_v1";
+  var SND = "snd_v1";
+  var soundOn = true;
+  try { var s = localStorage.getItem(SND); if (s === "0") soundOn = false; } catch(e){}
+
+  var AC = null;
+  function click(freq){
+    if (!soundOn) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      AC = AC || new Ctx();
+      if (AC.state === "suspended") AC.resume();
+      var t = AC.currentTime;
+      var f = freq || 620;
+      var o = AC.createOscillator();
+      var g = AC.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.10);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(g); g.connect(AC.destination);
+      o.start(t); o.stop(t + 0.16);
+    } catch(e){}
+    try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light"); } catch(e){}
+  }
 
   function $(id){ return document.getElementById(id); }
-
   function showErr(msg){
     var el = $("err");
     if (!el) return;
@@ -517,9 +566,9 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   function pad(n){ return (n < 10 ? "0" : "") + n; }
   function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
   function addDays(n){ var d = new Date(); d.setDate(d.getDate() + n); return iso(d); }
-  function parseDate(s){ var a = String(s).split("-").map(Number); return new Date(a[0], (a[1]||1)-1, a[2]||1); }
-  function daysLeft(s){ var t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(s) - t) / 86400000); }
-  function fmtDate(s){ try { return parseDate(s).toLocaleDateString("ru-RU", { day:"numeric", month:"long" }); } catch(e){ return s; } }
+  function parseDate(v){ var a = String(v).split("-").map(Number); return new Date(a[0], (a[1]||1)-1, a[2]||1); }
+  function daysLeft(v){ var t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(v) - t) / 86400000); }
+  function fmtDate(v){ try { return parseDate(v).toLocaleDateString("ru-RU", { day:"numeric", month:"long" }); } catch(e){ return v; } }
   function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
   function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
 
@@ -527,9 +576,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     var raw = JSON.stringify(state);
     try { localStorage.setItem(KEY, raw); } catch(e){}
     if (tg && tg.CloudStorage) {
-      try {
-        tg.CloudStorage.setItem(KEY, raw, function(err){ if (!err) { cloud = true; } });
-      } catch(e){}
+      try { tg.CloudStorage.setItem(KEY, raw, function(err){ if (!err) { cloud = true; } }); } catch(e){}
     }
     if (tg && tg.initData) {
       try {
@@ -578,10 +625,10 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   }
 
   function renderCatalog(){
-    var s = (($("q").value) || "").trim().toLowerCase();
+    var term = (($("q").value) || "").trim().toLowerCase();
     var keys = Object.keys(DATA).filter(function(k){
       var d = DATA[k];
-      return !s || (d.name || "").toLowerCase().indexOf(s) >= 0 || k.indexOf(s) >= 0;
+      return !term || (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
     });
     var box = $("cat-list");
     if (!keys.length) {
@@ -594,13 +641,15 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="card" data-k="' + k + '"><span class="emoji">' + (d.emoji || "") + '</span>' +
+      return '<button class="card glass" data-k="' + k + '">' +
+        '<span class="emoji">' + (d.emoji || "") + '</span>' +
         '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
         '<span class="chev">›</span></button>';
     }).join("");
     var btns = box.querySelectorAll("[data-k]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function(){
+        click(700);
         openService(this.getAttribute("data-k"));
       });
     }
@@ -612,14 +661,14 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   function openService(k){
     var d = DATA[k];
     if (!d) return;
-    var steps = d.steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+    var steps = d.steps.map(function(x){ return "<li>" + x + "</li>"; }).join("");
     $("sheet-body").innerHTML =
       '<div class="sheet-head"><span class="emoji big">' + (d.emoji || "") + '</span>' +
       '<div><b>' + d.name + '</b><small>' + (d.where || "") + '</small></div></div>' +
       '<ol>' + steps + '</ol>' +
       (d.note ? '<div class="note">' + d.note + '</div>' : "") +
       '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
-    $("usebtn").addEventListener("click", function(){ openForm(k); });
+    $("usebtn").addEventListener("click", function(){ click(560); openForm(k); });
     showSheet();
   }
 
@@ -642,6 +691,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
         if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); }
         return;
       }
+      click(520);
       state.items.push({
         id: String(Date.now()) + Math.floor(Math.random() * 1000),
         key: k, name: d.name, emoji: d.emoji || "",
@@ -660,15 +710,16 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
       .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
     var m = 0, y = 0;
     act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
-    var html = '<div class="totals"><div><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
-               '<div><small>В год</small><b>' + fmt(y) + '</b></div></div>';
+    var html = '<div class="totals">' +
+      '<div class="glass"><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
+      '<div class="glass"><small>В год</small><b>' + fmt(y) + '</b></div></div>';
     if (!act.length) {
       html += '<div class="empty">Пока пусто. Открой каталог и добавь подписку — посчитаем, сколько уходит.</div>';
     }
     act.forEach(function(i){
       var dl = daysLeft(i.next);
       var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-      html += '<div class="row"><span class="emoji">' + (i.emoji || "") + '</span>' +
+      html += '<div class="row glass"><span class="emoji">' + (i.emoji || "") + '</span>' +
         '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
         (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail +
         '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
@@ -677,6 +728,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     var btns = document.querySelectorAll("[data-cancel]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function(){
+        click(420);
         var id = this.getAttribute("data-cancel");
         state.items.forEach(function(it){
           if (it.id === id) { it.status = "cancelled"; it.cancelledAt = iso(new Date()); }
@@ -697,7 +749,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
       var dl = daysLeft(i.next);
       var soon = dl >= 0 && dl <= 7;
       var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-      return '<div class="calrow' + (soon ? " soon" : "") + '">' +
+      return '<div class="calrow glass' + (soon ? " soon" : "") + '">' +
         '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
         '<div class="txt"><b>' + (i.emoji || "") + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
     }).join("");
@@ -707,10 +759,10 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     var acc;
     if (me && me.ok) {
       var name = me.username ? "@" + me.username : (me.first_name || "Ваш аккаунт");
-      acc = '<div class="card2"><b>' + name + '<span class="badge">проверен</span></b>' +
+      acc = '<div class="card2 glass"><b>' + name + '<span class="badge">ПРОВЕРЕН</span></b>' +
             '<p class="muted">Telegram ID ' + me.id + '. Подписки привязаны к этому аккаунту: сменишь телефон — список останется.</p></div>';
     } else {
-      acc = '<div class="card2"><b>Аккаунт не подтверждён</b>' +
+      acc = '<div class="card2 glass"><b>Аккаунт не подтверждён</b>' +
             '<p class="muted">Открой приложение кнопкой в чате с ботом — тогда данные привяжутся к твоему Telegram ID.</p></div>';
     }
 
@@ -719,28 +771,44 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     cancelled.forEach(function(i){ saved += monthly(i); });
 
     var html = '<h3>Аккаунт</h3>' + acc;
-    html += '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
-            '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
+    html += '<div class="totals">' +
+      '<div class="glass"><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
+      '<div class="glass"><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
 
     if (cancelled.length) {
       html += '<h3>История</h3>';
       cancelled.forEach(function(i){
-        html += '<div class="row"><span class="emoji">' + (i.emoji || "") + '</span>' +
+        html += '<div class="row glass"><span class="emoji">' + (i.emoji || "") + '</span>' +
           '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
           (i.cancelledAt ? " · отменено " + fmtDate(i.cancelledAt) : "") + '</small></div></div>';
       });
     }
 
-    html += '<h3>Напоминания</h3><div class="card2"><b>За 3 дня до списания</b>' +
+    html += '<h3>Звук</h3><div class="card2 glass"><b>Звук нажатий</b>' +
+      '<p class="muted">Короткий отклик на тапы по карточкам и вкладкам.</p>' +
+      '<div class="switch"><span class="muted">' + (soundOn ? "Включён" : "Выключен") + '</span>' +
+      '<div class="track' + (soundOn ? " on" : "") + '" id="sndtrack"><div class="knob"></div></div></div></div>';
+
+    html += '<h3>Напоминания</h3><div class="card2 glass"><b>За 3 дня до списания</b>' +
       '<p class="muted">Бот напишет в чат и подскажет, как отменить.</p></div>';
 
-    html += '<h3>Хранение</h3><div class="card2"><b>' +
+    html += '<h3>Хранение</h3><div class="card2 glass"><b>' +
       (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
       '<p class="muted">' + (cloud
         ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: Telegram ID, название сервиса, сумма и дата списания."
         : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
 
     $("profile-body").innerHTML = html;
+
+    var track = $("sndtrack");
+    if (track) {
+      track.addEventListener("click", function(){
+        soundOn = !soundOn;
+        try { localStorage.setItem(SND, soundOn ? "1" : "0"); } catch(e){}
+        if (soundOn) click(760);
+        renderProfile();
+      });
+    }
   }
 
   function renderAll(){
@@ -748,6 +816,16 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     try { renderMine(); } catch(e){ showErr("мои: " + e.message); }
     try { renderCal(); } catch(e){ showErr("календарь: " + e.message); }
     try { renderProfile(); } catch(e){ showErr("профиль: " + e.message); }
+  }
+
+  function moveInd(name){
+    var tabs = document.querySelectorAll(".tab");
+    var idx = 0;
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute("data-tab") === name) { idx = i; }
+    }
+    var ind = $("ind");
+    if (ind) ind.style.transform = "translateX(" + (idx * 100) + "%)";
   }
 
   function switchTab(name){
@@ -759,6 +837,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     for (var j = 0; j < tabs.length; j++) {
       tabs[j].classList.toggle("active", tabs[j].getAttribute("data-tab") === name);
     }
+    moveInd(name);
     window.scrollTo(0, 0);
   }
 
@@ -766,9 +845,11 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
     var tabs = document.querySelectorAll(".tab");
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener("click", function(){
+        click(660);
         switchTab(this.getAttribute("data-tab"));
       });
     }
+    moveInd("catalog");
   }
 
   function loadServices(){
