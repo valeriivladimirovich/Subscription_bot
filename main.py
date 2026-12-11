@@ -26,7 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "6"
+APP_VERSION = "7"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -239,6 +239,45 @@ SERVICES = {
         "note": "Здесь отменяются все подписки, оплаченные через Google Play."},
 }
 
+DOMAINS = {
+    "yandex": "yandex.ru", "kinopoisk": "kinopoisk.ru", "ivi": "ivi.ru",
+    "wink": "wink.ru", "okko": "okko.tv", "moretv": "more.tv",
+    "start": "start.ru", "premier": "premier.one", "kion": "kion.ru",
+    "amediateka": "amediateka.ru", "viju": "viju.ru", "megogo": "megogo.net",
+    "smotrim": "smotrim.ru", "tricolor": "tricolor.tv", "netflix": "netflix.com",
+    "spotify": "spotify.com", "vk": "vk.com", "zvuk": "zvuk.com",
+    "mtsmusic": "music.mts.ru", "ytpremium": "youtube.com",
+    "yandex360": "360.yandex.ru", "cloudmail": "cloud.mail.ru",
+    "icloud": "icloud.com", "googleone": "one.google.com",
+    "dropbox": "dropbox.com", "onedrive": "onedrive.live.com",
+    "chatgpt": "chatgpt.com", "midjourney": "midjourney.com",
+    "notion": "notion.so", "canva": "canva.com", "figma": "figma.com",
+    "ms365": "microsoft.com", "adobe": "adobe.com", "kaspersky": "kaspersky.ru",
+    "perplexity": "perplexity.ai", "zoom": "zoom.us",
+    "ozon": "ozon.ru", "wb": "wildberries.ru", "yammarket": "market.yandex.ru",
+    "samokat": "samokat.ru", "kuper": "kuper.ru",
+    "sber": "sberbank.ru", "tbank": "tbank.ru", "alfa": "alfabank.ru",
+    "vtb": "vtb.ru", "gazprom": "gazprombonus.ru",
+    "mtspremium": "mts.ru", "beeline": "beeline.ru",
+    "litres": "litres.ru", "mybook": "mybook.ru", "bookmate": "bookmate.com",
+    "storytel": "storytel.com", "psplus": "playstation.com",
+    "gamepass": "xbox.com", "vkplay": "vkplay.ru", "geforce": "geforce.com",
+    "tinder": "tinder.com", "mamba": "mamba.ru", "skyeng": "skyeng.ru",
+    "skillbox": "skillbox.ru", "puzzle": "puzzle-english.com",
+    "telegram": "telegram.org", "3zaem": "3zaem.ru",
+    "apple": "apple.com", "google": "play.google.com",
+}
+
+
+def services_payload():
+    out = {}
+    for k, d in SERVICES.items():
+        item = dict(d)
+        item["domain"] = DOMAINS.get(k, "")
+        out[k] = item
+    return out
+
+
 WELCOME = (
     "🟣 <b>SubOff</b> — подписки под контролем\n\n"
     "Сколько уходит в месяц, когда следующее списание и как отменить любую подписку за минуту.\n\n"
@@ -396,6 +435,12 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .card:active{transform:scale(.975)}
 .emoji{font-size:24px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 .emoji.big{font-size:34px}
+.logo{position:relative;width:40px;height:40px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);overflow:hidden}
+.logo .emoji{font-size:20px}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6px;background:rgba(255,255,255,.93);border-radius:12px}
+.logo.big{width:52px;height:52px;border-radius:16px}
+.logo.big .emoji{font-size:26px}
+.logo.big img{padding:8px;border-radius:16px}
 .txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .txt b{font-size:15.5px;font-weight:600;letter-spacing:-.2px}
 .txt small{font-size:12px;color:var(--hint);line-height:1.35}
@@ -572,6 +617,13 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
   function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
 
+  function logo(d, big){
+    var em = '<span class="emoji">' + (d.emoji || "") + '</span>';
+    if (!d || !d.domain) return '<span class="logo' + (big ? " big" : "") + '">' + em + '</span>';
+    return '<span class="logo' + (big ? " big" : "") + '">' + em +
+      '<img src="https://icons.duckduckgo.com/ip3/' + d.domain + '.ico" alt="" loading="lazy" onerror="this.remove()"></span>';
+  }
+
   function save(){
     var raw = JSON.stringify(state);
     try { localStorage.setItem(KEY, raw); } catch(e){}
@@ -642,7 +694,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
       return '<button class="card glass" data-k="' + k + '">' +
-        '<span class="emoji">' + (d.emoji || "") + '</span>' +
+        logo(d) +
         '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
         '<span class="chev">›</span></button>';
     }).join("");
@@ -663,7 +715,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     if (!d) return;
     var steps = d.steps.map(function(x){ return "<li>" + x + "</li>"; }).join("");
     $("sheet-body").innerHTML =
-      '<div class="sheet-head"><span class="emoji big">' + (d.emoji || "") + '</span>' +
+      '<div class="sheet-head">' + logo(d, true) +
       '<div><b>' + d.name + '</b><small>' + (d.where || "") + '</small></div></div>' +
       '<ol>' + steps + '</ol>' +
       (d.note ? '<div class="note">' + d.note + '</div>' : "") +
@@ -676,7 +728,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     var d = DATA[k];
     if (!d) return;
     $("sheet-body").innerHTML =
-      '<div class="sheet-head"><span class="emoji big">' + (d.emoji || "") + '</span>' +
+      '<div class="sheet-head">' + logo(d, true) +
       '<div><b>' + d.name + '</b><small>Сумма и дата списания</small></div></div>' +
       '<label class="lbl">Сколько платишь, ₽</label>' +
       '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299">' +
@@ -944,7 +996,7 @@ async def handle_index(request):
 
 async def handle_services(request):
     return web.json_response(
-        SERVICES,
+        services_payload(),
         headers={"Cache-Control": "no-store, max-age=0"},
     )
 
