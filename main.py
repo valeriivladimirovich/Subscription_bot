@@ -576,14 +576,11 @@ function renderCal(){
 }
 
 function renderProfile(){
-  let acc;
-  if (me && me.ok) {
-    const name = me.username ? "@" + me.username : (me.first_name || "Ваш аккаунт");
-    acc = '<div class="card2"><b>' + name + '<span class="badge">проверен</span></b>' +
-          '<p class="muted">Telegram ID ' + me.id + '. Подписки привязаны к этому аккаунту: сменишь телефон — список останется.</p></div>';
-  } else {
-    acc = '<div class="card2"><b>Аккаунт не подтверждён</b>' +
-          '<p class="muted">Открой приложение кнопкой в чате с ботом — тогда данные привяжутся к твоему Telegram ID.</p></div>';
+  html += '<h3>Хранение</h3><div class="card2"><b>' +
+    (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
+    '<p class="muted">' + (cloud
+      ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: твой Telegram ID, название сервиса, сумма и дата списания. Ни имени, ни карты, ни переписки."
+      : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
   }
 
   const cancelled = state.items.filter(function(i){ return i.status === "cancelled"; });
