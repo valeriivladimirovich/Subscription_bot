@@ -1,8 +1,12 @@
 import os
 import re
 import json
+import time
+import hmac
+import hashlib
 import asyncio
 import logging
+import urllib.parse
 
 from aiohttp import web
 from telegram import (
@@ -143,9 +147,51 @@ SERVICES = {
 
 WELCOME = (
     "👋 <b>Отмена подписок</b>\n\n"
-    "Внутри — каталог сервисов, счётчик твоих подписок и календарь списаний.\n\n"
-    "Нажми кнопку ниже."
+    "Каталог сервисов, счётчик твоих подписок и календарь списаний.\n\n"
+    "Подписки привязаны к твоему Telegram ID — при смене телефона не потеряются."
 )
+
+
+def validate_init_data(init_data: str):
+    """Проверка подписи Telegram WebApp. Возвращает данные пользователя или None."""
+    if not init_data:
+        return None
+    try:
+        pairs = urllib.parse.parse_qsl(init_data, keep_blank_values=True)
+    except Exception:
+        return None
+    data = dict(pairs)
+    received = data.pop("hash", "")
+    if not received:
+        return None
+
+    check_string = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
+    calc = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(calc, received):
+        return None
+
+    try:
+        auth_date = int(data.get("auth_date", "0"))
+    except ValueError:
+        return None
+    if auth_date and time.time() - auth_date > 86400:
+        return None
+
+    try:
+        user = json.loads(data.get("user", "{}"))
+    except Exception:
+        return None
+    if not user.get("id"):
+        return None
+
+    return {
+        "ok": True,
+        "id": user["id"],
+        "username": user.get("username", ""),
+        "first_name": user.get("first_name", ""),
+    }
+
 
 HTML = '''<!doctype html>
 <html lang="ru">
@@ -191,7 +237,8 @@ main{padding-bottom:86px}
 .calrow .date small{font-size:11px;color:var(--hint)}
 .card2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card2 b{font-size:15px}
-.muted{font-size:13px;color:var(--hint);line-height:1.45;margin:6px 0 14px}
+.muted{font-size:13px;color:var(--hint);line-height:1.45;margin:6px 0 0}
+.badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:8px;background:rgba(76,141,255,.15);color:var(--accent);font-size:11px;font-weight:700;vertical-align:middle}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:7}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer}
 .tab span{font-size:19px;line-height:1}
@@ -243,7 +290,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
   <section class="screen" id="screen-profile">
     <header>
       <h1>Профиль</h1>
-      <p class="sub">Экономия и история отмен</p>
+      <p class="sub">Аккаунт, экономия, история</p>
     </header>
     <div id="profile-body"></div>
   </section>
@@ -267,8 +314,54 @@ if (tg) { tg.ready(); tg.expand(); document.body.classList.add("tg"); }
 
 const KEY = "subs_v1";
 let state = { items: [] };
-try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && p.items) state = p; } } catch (e) {}
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+let me = null;
+let cloud = false;
+
+function save(){
+  const raw = JSON.stringify(state);
+  try { localStorage.setItem(KEY, raw); } catch (e) {}
+  if (tg && tg.CloudStorage) {
+    try {
+      tg.CloudStorage.setItem(KEY, raw, function (err) {
+        if (!err) { cloud = true; }
+      });
+    } catch (e) {}
+  }
+}
+
+function loadState(done){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const p = JSON.parse(raw); if (p && p.items) state = p; }
+  } catch (e) {}
+  if (tg && tg.CloudStorage) {
+    try {
+      tg.CloudStorage.getItem(KEY, function (err, value) {
+        if (!err && value) {
+          try {
+            const p = JSON.parse(value);
+            if (p && Array.isArray(p.items)) { state = p; cloud = true; }
+          } catch (e) {}
+        }
+        done();
+      });
+      return;
+    } catch (e) {}
+  }
+  done();
+}
+
+function whoAmI(){
+  if (!tg || !tg.initData) { renderProfile(); return; }
+  fetch("/api/me", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ init_data: tg.initData })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.ok) { me = d; }
+    renderProfile();
+  }).catch(function () { renderProfile(); });
+}
 
 function pad(n){ return (n < 10 ? "0" : "") + n; }
 function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
@@ -333,7 +426,10 @@ function openForm(k){
     '<button class="primary" id="savebtn">Сохранить</button>';
   document.getElementById("savebtn").addEventListener("click", function(){
     const price = parseInt(document.getElementById("f-price").value || "0", 10);
-    if (!price || price <= 0) { if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); } return; }
+    if (!price || price <= 0) {
+      if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); }
+      return;
+    }
     const period = document.getElementById("f-period").value;
     const next = document.getElementById("f-date").value || addDays(30);
     state.items.push({
@@ -393,11 +489,24 @@ function renderCal(){
 }
 
 function renderProfile(){
+  let acc;
+  if (me && me.ok) {
+    const name = me.username ? "@" + me.username : (me.first_name || "Ваш аккаунт");
+    acc = '<div class="card2"><b>' + name + '<span class="badge">проверен</span></b>' +
+          '<p class="muted">Telegram ID ' + me.id + '. Подписки привязаны к этому аккаунту: сменишь телефон — список останется.</p></div>';
+  } else {
+    acc = '<div class="card2"><b>Аккаунт не подтверждён</b>' +
+          '<p class="muted">Открой приложение кнопкой в чате с ботом — тогда данные привяжутся к твоему Telegram ID.</p></div>';
+  }
+
   const cancelled = state.items.filter(function(i){ return i.status === "cancelled"; });
   let saved = 0;
   cancelled.forEach(function(i){ saved += monthly(i); });
-  let html = '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
-             '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
+
+  let html = '<h3>Аккаунт</h3>' + acc;
+  html += '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
+          '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
+
   if (cancelled.length) {
     html += '<h3>История</h3>';
     cancelled.forEach(function(i){
@@ -406,9 +515,17 @@ function renderProfile(){
         (i.cancelledAt ? " · отменено " + fmtDate(i.cancelledAt) : "") + '</small></div></div>';
     });
   }
+
+  html += '<h3>Хранение</h3><div class="card2"><b>' +
+    (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
+    '<p class="muted">' + (cloud
+      ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На нашем сервере твоих данных нет."
+      : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
+
   html += '<h3>Премиум</h3><div class="card2"><b>Безлимит и напоминания</b>' +
     '<p class="muted">Бот напишет за 3 дня до списания и подскажет, как отменить. 299 ₽/мес.</p>' +
     '<button class="primary" id="prem">Подключить</button></div>';
+
   document.getElementById("profile-body").innerHTML = html;
   document.getElementById("prem").addEventListener("click", function(){
     const msg = "Оплата появится в следующем обновлении";
@@ -434,6 +551,8 @@ document.querySelectorAll(".tab").forEach(function(t){
 q.addEventListener("input", renderCatalog);
 
 renderAll();
+loadState(function(){ renderAll(); });
+whoAmI();
 </script>
 </body>
 </html>'''
@@ -446,9 +565,7 @@ def welcome_kb():
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        WELCOME, parse_mode="HTML", reply_markup=welcome_kb()
-    )
+    await update.message.reply_text(WELCOME, parse_mode="HTML", reply_markup=welcome_kb())
 
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -501,6 +618,18 @@ async def handle_health(request):
     return web.Response(text="ok")
 
 
+async def handle_me(request):
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False})
+    res = validate_init_data(body.get("init_data", ""))
+    if res:
+        log.info("WebApp user id=%s @%s", res["id"], res["username"])
+        return web.json_response(res)
+    return web.json_response({"ok": False})
+
+
 async def handle_webhook(request):
     try:
         data = await request.json()
@@ -536,6 +665,7 @@ async def main():
     app = web.Application()
     app.router.add_get("/", handle_index)
     app.router.add_get("/health", handle_health)
+    app.router.add_post("/api/me", handle_me)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
     runner = web.AppRunner(app)
