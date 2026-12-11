@@ -26,7 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "7"
+APP_VERSION = "8"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -435,12 +435,12 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .card:active{transform:scale(.975)}
 .emoji{font-size:24px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 .emoji.big{font-size:34px}
-.logo{position:relative;width:40px;height:40px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);overflow:hidden}
-.logo .emoji{font-size:20px}
-.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6px;background:rgba(255,255,255,.93);border-radius:12px}
-.logo.big{width:52px;height:52px;border-radius:16px}
-.logo.big .emoji{font-size:26px}
-.logo.big img{padding:8px;border-radius:16px}
+.logo{position:relative;width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);overflow:hidden}
+.logo .emoji{font-size:21px}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:7px;background:transparent;border-radius:50%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+.logo.big{width:54px;height:54px}
+.logo.big .emoji{font-size:27px}
+.logo.big img{padding:9px}
 .txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .txt b{font-size:15.5px;font-weight:600;letter-spacing:-.2px}
 .txt small{font-size:12px;color:var(--hint);line-height:1.35}
