@@ -884,7 +884,7 @@ async def main():
     await application.bot.set_webhook(BASE_URL + "/" + TOKEN, drop_pending_updates=True)
     await application.bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(
-            text="Подписки",
+            text="SubOff",
             web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION),
         )
     )
