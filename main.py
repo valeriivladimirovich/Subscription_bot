@@ -5,7 +5,10 @@ import asyncio
 import logging
 
 from aiohttp import web
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram import (
+    Update, InlineKeyboardButton, InlineKeyboardMarkup,
+    WebAppInfo, MenuButtonWebApp,
+)
 from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, filters, ContextTypes,
@@ -44,7 +47,7 @@ SERVICES = {
             "Раздел «Подписки»",
             "Выбери подписку → «Отменить»",
         ],
-        "note": "Если подписка через Яндекс Плюс — отменяется там же, в Плюсе.",
+        "note": "Если подписка идёт через Яндекс Плюс — отменяется там же.",
     },
     "spotify": {
         "name": "Spotify", "emoji": "🎧", "where": "только сайт",
@@ -80,7 +83,7 @@ SERVICES = {
             "Раздел «Подписка»",
             "«Отменить подписку» → подтверди",
         ],
-        "note": "Подписка может идти через VK Pay — тогда отменяй в разделе платежей.",
+        "note": "Если оплата через VK Pay — отменяй в разделе платежей.",
     },
     "telegram": {
         "name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram",
@@ -89,7 +92,7 @@ SERVICES = {
             "«Отключить Premium»",
             "Подтверди отмену",
         ],
-        "note": "Если оплата через Apple — отменяй в настройках подписок Apple ID.",
+        "note": "Если оплата через Apple — отменяй в подписках Apple ID.",
     },
     "ivi": {
         "name": "Иви", "emoji": "🎥", "where": "сайт или приложение",
@@ -107,7 +110,7 @@ SERVICES = {
             "Раздел «Подписка»",
             "«Отменить» → подтверди",
         ],
-        "note": "Если подписка через Ростелеком — отменяется в личном кабинете провайдера.",
+        "note": "Если подписка через Ростелеком — отменяется в кабинете провайдера.",
     },
     "okko": {
         "name": "Okko", "emoji": "🍿", "where": "сайт или приложение",
@@ -116,7 +119,7 @@ SERVICES = {
             "Раздел «Подписки»",
             "«Отменить подписку» → подтверди",
         ],
-        "note": "Подписка может идти через СберПрайм — тогда отменяй в СберБанк Онлайн.",
+        "note": "Если подписка через СберПрайм — отменяй в СберБанк Онлайн.",
     },
     "sber": {
         "name": "СберПрайм", "emoji": "🟢", "where": "СберБанк Онлайн",
@@ -125,7 +128,7 @@ SERVICES = {
             "Раздел «Подписка»",
             "«Отключить» → подтверди",
         ],
-        "note": "Проверь, что отключил именно подписку, а не только уведомления.",
+        "note": "Проверь, что отключил подписку, а не только уведомления.",
     },
     "3zaem": {
         "name": "3zaem", "emoji": "💸", "where": "сайт",
@@ -134,56 +137,333 @@ SERVICES = {
             "Раздел «Подписки»",
             "«Отменить подписку» → подтверди по SMS",
         ],
-        "note": "Проверь, что списаний больше нет, через месяц.",
+        "note": "Проверь через месяц, что списаний больше нет.",
     },
 }
 
 WELCOME = (
     "👋 <b>Отмена подписок</b>\n\n"
-    "Выбери сервис — пришлю пошаговую инструкцию, как отписаться.\n\n"
-    "Или открой каталог: там поиск и все инструкции сразу."
+    "Внутри — каталог сервисов, счётчик твоих подписок и календарь списаний.\n\n"
+    "Нажми кнопку ниже."
 )
 
+HTML = '''<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Подписки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f1115;--card:#181c23;--card2:#20252e;--text:#e9ecf1;--hint:#8b93a1;--accent:#4c8dff;--line:#252b35}
+body.tg{--bg:var(--tg-theme-bg-color,#0f1115);--card:var(--tg-theme-secondary-bg-color,#181c23);--card2:var(--tg-theme-secondary-bg-color,#20252e);--text:var(--tg-theme-text-color,#e9ecf1);--hint:var(--tg-theme-hint-color,#8b93a1);--accent:var(--tg-theme-button-color,#4c8dff)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+header{padding:18px 16px 10px}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:-.4px}
+.sub{margin:0 0 12px;font-size:13px;color:var(--hint);line-height:1.4}
+h3{margin:20px 0 8px;font-size:14px;color:var(--hint);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+#q{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none}
+#q::placeholder{color:var(--hint)}
+main{padding-bottom:86px}
+.screen{display:none;padding:0 16px 16px}
+.screen.active{display:block}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .08s}
+.card:active{transform:scale(.985)}
+.emoji{font-size:22px;line-height:1}
+.emoji.big{font-size:30px}
+.txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.txt b{font-size:15px;font-weight:600}
+.txt small{font-size:12px;color:var(--hint);line-height:1.35}
+.chev{color:var(--hint);font-size:20px}
+.empty{padding:24px 8px;color:var(--hint);font-size:14px;text-align:center;line-height:1.5}
+.totals{display:flex;gap:10px;margin-bottom:14px}
+.totals>div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.totals small{display:block;font-size:12px;color:var(--hint);margin-bottom:4px}
+.totals b{font-size:20px;letter-spacing:-.5px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
+.mini{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--hint);font-size:12px;font-weight:600;cursor:pointer}
+.calrow{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
+.calrow.soon{border-color:var(--accent)}
+.calrow .date{display:flex;flex-direction:column;min-width:92px}
+.calrow .date b{font-size:13px}
+.calrow .date small{font-size:11px;color:var(--hint)}
+.card2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card2 b{font-size:15px}
+.muted{font-size:13px;color:var(--hint);line-height:1.45;margin:6px 0 14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:7}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer}
+.tab span{font-size:19px;line-height:1}
+.tab small{font-size:10px;font-weight:600}
+.tab.active{color:var(--accent)}
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+#backdrop.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);z-index:9;max-height:88vh;overflow:auto;background:var(--card2);border-radius:20px 20px 0 0;padding:8px 16px 24px}
+.sheet.show{transform:translateY(0)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 14px}
+.sheet-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.sheet-head b{font-size:18px;display:block}
+.sheet-head small{font-size:12px;color:var(--hint)}
+ol{margin:0 0 14px;padding-left:20px}
+li{margin-bottom:10px;font-size:15px;line-height:1.45}
+.note{font-size:12.5px;color:var(--hint);line-height:1.45;margin-bottom:16px}
+.lbl{display:block;font-size:12px;color:var(--hint);margin:14px 0 6px}
+.inp{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none;font-family:inherit}
+.primary{width:100%;padding:14px;margin-top:16px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <section class="screen active" id="screen-catalog">
+    <header>
+      <h1>Каталог</h1>
+      <p class="sub">Выбери сервис — покажу, как отписаться</p>
+      <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
+    </header>
+    <div id="cat-list" class="list"></div>
+  </section>
 
-def main_kb():
-    rows, keys = [], list(SERVICES)
-    for i in range(0, len(keys), 2):
-        rows.append([
-            InlineKeyboardButton(SERVICES[k]["name"], callback_data="s:" + k)
-            for k in keys[i:i + 2]
-        ])
-    rows.append([InlineKeyboardButton("📚 Открыть каталог", web_app=WebAppInfo(url=BASE_URL + "/"))])
-    return InlineKeyboardMarkup(rows)
+  <section class="screen" id="screen-mine">
+    <header>
+      <h1>Мои подписки</h1>
+      <p class="sub">Сколько уходит и когда спишут</p>
+    </header>
+    <div id="mine-list"></div>
+  </section>
+
+  <section class="screen" id="screen-cal">
+    <header>
+      <h1>Календарь</h1>
+      <p class="sub">Ближайшие списания по датам</p>
+    </header>
+    <div id="cal-list"></div>
+  </section>
+
+  <section class="screen" id="screen-profile">
+    <header>
+      <h1>Профиль</h1>
+      <p class="sub">Экономия и история отмен</p>
+    </header>
+    <div id="profile-body"></div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="catalog"><span>📚</span><small>Каталог</small></button>
+  <button class="tab" data-tab="mine"><span>💳</span><small>Мои</small></button>
+  <button class="tab" data-tab="cal"><span>📅</span><small>Календарь</small></button>
+  <button class="tab" data-tab="profile"><span>👤</span><small>Профиль</small></button>
+</nav>
+
+<div id="backdrop"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
+
+<script>
+const DATA = __DATA__;
+const BOT = "__BOT__";
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); document.body.classList.add("tg"); }
+
+const KEY = "subs_v1";
+let state = { items: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && p.items) state = p; } } catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function iso(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function addDays(n){ const d = new Date(); d.setDate(d.getDate() + n); return iso(d); }
+function parseDate(s){ const a = String(s).split("-").map(Number); return new Date(a[0], (a[1]||1)-1, a[2]||1); }
+function daysLeft(s){ const t = new Date(); t.setHours(0,0,0,0); return Math.round((parseDate(s) - t) / 86400000); }
+function fmtDate(s){ try { return parseDate(s).toLocaleDateString("ru-RU", { day:"numeric", month:"long" }); } catch (e) { return s; } }
+function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
+function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
+
+const q = document.getElementById("q");
+const catList = document.getElementById("cat-list");
+const sheet = document.getElementById("sheet");
+const backdrop = document.getElementById("backdrop");
+
+function renderCatalog(){
+  const s = (q.value || "").trim().toLowerCase();
+  const keys = Object.keys(DATA).filter(function(k){
+    const d = DATA[k];
+    return !s || d.name.toLowerCase().indexOf(s) >= 0 || k.indexOf(s) >= 0;
+  });
+  if (!keys.length) { catList.innerHTML = '<div class="empty">Не нашлось. Напиши боту — добавим инструкцию.</div>'; return; }
+  catList.innerHTML = keys.map(function(k){
+    const d = DATA[k];
+    return '<button class="card" data-k="' + k + '"><span class="emoji">' + d.emoji + '</span>' +
+      '<span class="txt"><b>' + d.name + '</b><small>' + d.where + '</small></span>' +
+      '<span class="chev">›</span></button>';
+  }).join("");
+  catList.querySelectorAll("[data-k]").forEach(function(b){
+    b.addEventListener("click", function(){ openService(b.getAttribute("data-k")); });
+  });
+}
+
+function showSheet(){ sheet.classList.add("show"); backdrop.classList.add("show"); }
+function closeSheet(){ sheet.classList.remove("show"); backdrop.classList.remove("show"); }
+backdrop.addEventListener("click", closeSheet);
+
+function openService(k){
+  const d = DATA[k];
+  const steps = d.steps.map(function(s){ return "<li>" + s + "</li>"; }).join("");
+  document.getElementById("sheet-body").innerHTML =
+    '<div class="sheet-head"><span class="emoji big">' + d.emoji + '</span>' +
+    '<div><b>' + d.name + '</b><small>' + d.where + '</small></div></div>' +
+    '<ol>' + steps + '</ol>' +
+    (d.note ? '<div class="note">' + d.note + '</div>' : "") +
+    '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
+  document.getElementById("usebtn").addEventListener("click", function(){ openForm(k); });
+  showSheet();
+}
+
+function openForm(k){
+  const d = DATA[k];
+  document.getElementById("sheet-body").innerHTML =
+    '<div class="sheet-head"><span class="emoji big">' + d.emoji + '</span>' +
+    '<div><b>' + d.name + '</b><small>Сумма и дата списания</small></div></div>' +
+    '<label class="lbl">Сколько платишь, ₽</label>' +
+    '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299">' +
+    '<label class="lbl">Период</label>' +
+    '<select class="inp" id="f-period"><option value="month">в месяц</option><option value="year">в год</option></select>' +
+    '<label class="lbl">Дата следующего списания</label>' +
+    '<input class="inp" id="f-date" type="date" value="' + addDays(30) + '">' +
+    '<button class="primary" id="savebtn">Сохранить</button>';
+  document.getElementById("savebtn").addEventListener("click", function(){
+    const price = parseInt(document.getElementById("f-price").value || "0", 10);
+    if (!price || price <= 0) { if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); } return; }
+    const period = document.getElementById("f-period").value;
+    const next = document.getElementById("f-date").value || addDays(30);
+    state.items.push({
+      id: String(Date.now()) + Math.floor(Math.random()*1000),
+      key: k, name: d.name, emoji: d.emoji,
+      price: price, period: period, next: next,
+      status: "active"
+    });
+    save(); closeSheet(); renderAll(); switchTab("mine");
+  });
+  showSheet();
+}
+
+function renderMine(){
+  const act = state.items.filter(function(i){ return i.status === "active"; })
+    .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
+  let m = 0, y = 0;
+  act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
+  let html = '<div class="totals"><div><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
+             '<div><small>В год</small><b>' + fmt(y) + '</b></div></div>';
+  if (!act.length) {
+    html += '<div class="empty">Пока пусто. Открой каталог и добавь подписку — посчитаем, сколько уходит.</div>';
+  }
+  act.forEach(function(i){
+    const dl = daysLeft(i.next);
+    const tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+    html += '<div class="row"><span class="emoji">' + i.emoji + '</span>' +
+      '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
+      (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail +
+      '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
+  });
+  document.getElementById("mine-list").innerHTML = html;
+  document.querySelectorAll("[data-cancel]").forEach(function(b){
+    b.addEventListener("click", function(){
+      const id = b.getAttribute("data-cancel");
+      state.items.forEach(function(i){ if (i.id === id) { i.status = "cancelled"; i.cancelledAt = iso(new Date()); } });
+      save(); renderAll();
+    });
+  });
+}
+
+function renderCal(){
+  const act = state.items.filter(function(i){ return i.status === "active"; })
+    .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
+  if (!act.length) {
+    document.getElementById("cal-list").innerHTML = '<div class="empty">Добавь подписки — здесь появится лента списаний по датам.</div>';
+    return;
+  }
+  document.getElementById("cal-list").innerHTML = act.map(function(i){
+    const dl = daysLeft(i.next);
+    const soon = dl >= 0 && dl <= 7;
+    const tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+    return '<div class="calrow' + (soon ? " soon" : "") + '">' +
+      '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
+      '<div class="txt"><b>' + i.emoji + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
+  }).join("");
+}
+
+function renderProfile(){
+  const cancelled = state.items.filter(function(i){ return i.status === "cancelled"; });
+  let saved = 0;
+  cancelled.forEach(function(i){ saved += monthly(i); });
+  let html = '<div class="totals"><div><small>Отменено</small><b>' + cancelled.length + '</b></div>' +
+             '<div><small>Экономия в месяц</small><b>' + fmt(saved) + '</b></div></div>';
+  if (cancelled.length) {
+    html += '<h3>История</h3>';
+    cancelled.forEach(function(i){
+      html += '<div class="row"><span class="emoji">' + i.emoji + '</span>' +
+        '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
+        (i.cancelledAt ? " · отменено " + fmtDate(i.cancelledAt) : "") + '</small></div></div>';
+    });
+  }
+  html += '<h3>Премиум</h3><div class="card2"><b>Безлимит и напоминания</b>' +
+    '<p class="muted">Бот напишет за 3 дня до списания и подскажет, как отменить. 299 ₽/мес.</p>' +
+    '<button class="primary" id="prem">Подключить</button></div>';
+  document.getElementById("profile-body").innerHTML = html;
+  document.getElementById("prem").addEventListener("click", function(){
+    const msg = "Оплата появится в следующем обновлении";
+    if (tg && tg.showAlert) { tg.showAlert(msg); } else { alert(msg); }
+  });
+}
+
+function renderAll(){ renderCatalog(); renderMine(); renderCal(); renderProfile(); }
+
+function switchTab(name){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
+  const el = document.getElementById("screen-" + name);
+  if (el) el.classList.add("active");
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.classList.toggle("active", t.getAttribute("data-tab") === name);
+  });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click", function(){ switchTab(t.getAttribute("data-tab")); });
+});
+q.addEventListener("input", renderCatalog);
+
+renderAll();
+</script>
+</body>
+</html>'''
 
 
-def service_text(k):
-    d = SERVICES[k]
-    body = "\n".join(f"{i}. {s}" for i, s in enumerate(d["steps"], 1))
-    text = f"{d['emoji']} <b>{d['name']}</b>\n\n{body}"
-    if d.get("note"):
-        text += "\n\n<i>" + d["note"] + "</i>"
-    return text
+def welcome_kb():
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("Открыть приложение", web_app=WebAppInfo(url=BASE_URL + "/"))
+    ]])
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(WELCOME, parse_mode="HTML", reply_markup=main_kb())
+    await update.message.reply_text(
+        WELCOME, parse_mode="HTML", reply_markup=welcome_kb()
+    )
 
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    if q.data == "back":
-        await q.edit_message_text(WELCOME, parse_mode="HTML", reply_markup=main_kb())
-        return
     if q.data.startswith("s:"):
         k = q.data[2:]
-        if k in SERVICES:
-            await q.edit_message_text(
-                service_text(k), parse_mode="HTML",
-                reply_markup=InlineKeyboardMarkup([[
-                    InlineKeyboardButton("‹ Все сервисы", callback_data="back")
-                ]]),
-            )
+        d = SERVICES.get(k)
+        if not d:
+            return
+        body = "\n".join(f"{i}. {s}" for i, s in enumerate(d["steps"], 1))
+        text = f"{d['emoji']} <b>{d['name']}</b>\n\n{body}"
+        if d.get("note"):
+            text += "\n\n<i>" + d["note"] + "</i>"
+        await q.edit_message_text(text, parse_mode="HTML", reply_markup=welcome_kb())
 
 
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -194,142 +474,26 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             found = k
             break
     if found:
-        await update.message.reply_text(
-            service_text(found), parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("‹ Все сервисы", callback_data="back")
-            ]]),
-        )
+        d = SERVICES[found]
+        body = "\n".join(f"{i}. {s}" for i, s in enumerate(d["steps"], 1))
+        text = f"{d['emoji']} <b>{d['name']}</b>\n\n{body}"
+        if d.get("note"):
+            text += "\n\n<i>" + d["note"] + "</i>"
+        await update.message.reply_text(text, parse_mode="HTML", reply_markup=welcome_kb())
     else:
         await update.message.reply_text(
             "Такого сервиса пока нет в каталоге.\n\n"
-            "Открой каталог — там поиск, или напиши название иначе.",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("📚 Каталог", web_app=WebAppInfo(url=BASE_URL + "/"))
-            ]]),
+            "Открой приложение — там поиск по всем сервисам.",
+            reply_markup=welcome_kb(),
         )
 
-
-HTML = '''<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Отмена подписок</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0f1115;--card:#181c23;--card2:#20252e;--text:#e9ecf1;--hint:#8b93a1;--accent:#4c8dff;--line:#252b35}
-body.tg{--bg:var(--tg-theme-bg-color,#0f1115);--card:var(--tg-theme-secondary-bg-color,#181c23);--card2:var(--tg-theme-secondary-bg-color,#20252e);--text:var(--tg-theme-text-color,#e9ecf1);--hint:var(--tg-theme-hint-color,#8b93a1);--accent:var(--tg-theme-button-color,#4c8dff)}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
-header{padding:18px 16px 10px;position:sticky;top:0;background:var(--bg);z-index:5}
-h1{margin:0 0 4px;font-size:22px;letter-spacing:-.4px}
-.sub{margin:0 0 12px;font-size:13px;color:var(--hint);line-height:1.4}
-#q{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none}
-#q::placeholder{color:var(--hint)}
-main{padding:4px 16px 28px;display:flex;flex-direction:column;gap:8px}
-.card{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .08s}
-.card:active{transform:scale(.985)}
-.emoji{font-size:22px;line-height:1}
-.card .txt{display:flex;flex-direction:column;gap:2px;flex:1}
-.card b{font-size:15px;font-weight:600}
-.card small{font-size:12px;color:var(--hint)}
-.chev{color:var(--hint);font-size:20px}
-.empty{padding:24px 8px;color:var(--hint);font-size:14px;text-align:center}
-#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
-#backdrop.show{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);z-index:9;max-height:88vh;overflow:auto;background:var(--card2);border-radius:20px 20px 0 0;padding:8px 16px 24px}
-.sheet.show{transform:translateY(0)}
-.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 14px}
-.sheet-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-.emoji.big{font-size:30px}
-.sheet-head b{font-size:18px;display:block}
-.sheet-head small{font-size:12px;color:var(--hint)}
-ol{margin:0 0 14px;padding-left:20px}
-li{margin-bottom:10px;font-size:15px;line-height:1.45}
-.note{font-size:12.5px;color:var(--hint);line-height:1.45;margin-bottom:16px}
-.primary{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-</style>
-</head>
-<body>
-<header>
-  <h1>Отмена подписок</h1>
-  <p class="sub">Выбери сервис — покажу, как отписаться за минуту</p>
-  <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
-</header>
-<main id="list"></main>
-<div id="backdrop"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
-<script>
-const DATA = __DATA__;
-const BOT = "__BOT__";
-const tg = window.Telegram ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); document.body.classList.add('tg'); }
-
-const keys = Object.keys(DATA);
-const list = document.getElementById('list');
-const q = document.getElementById('q');
-const sheet = document.getElementById('sheet');
-const backdrop = document.getElementById('backdrop');
-
-function render(f){
-  const s = (f||'').trim().toLowerCase();
-  list.innerHTML = '';
-  const shown = keys.filter(k => {
-    const d = DATA[k];
-    return !s || d.name.toLowerCase().includes(s) || k.includes(s);
-  });
-  shown.forEach(k => {
-    const d = DATA[k];
-    const b = document.createElement('button');
-    b.className = 'card';
-    b.innerHTML = '<span class="emoji">' + d.emoji + '</span>' +
-      '<span class="txt"><b>' + d.name + '</b><small>' + d.where + '</small></span>' +
-      '<span class="chev">›</span>';
-    b.addEventListener('click', () => open(k));
-    list.appendChild(b);
-  });
-  if (!shown.length) {
-    list.innerHTML = '<div class="empty">Не нашлось. Напиши боту — добавим инструкцию.</div>';
-  }
-}
-
-function open(k){
-  const d = DATA[k];
-  const steps = d.steps.map(s => '<li>' + s + '</li>').join('');
-  document.getElementById('sheet-body').innerHTML =
-    '<div class="sheet-head"><span class="emoji big">' + d.emoji + '</span>' +
-    '<div><b>' + d.name + '</b><small>' + d.where + '</small></div></div>' +
-    '<ol>' + steps + '</ol>' +
-    '<div class="note">' + (d.note || '') + '</div>' +
-    '<button class="primary" id="ask">Не получилось — написать боту</button>';
-  document.getElementById('ask').addEventListener('click', () => {
-    if (tg) { tg.openTelegramLink('https://t.me/' + BOT); }
-    else { location.href = 'https://t.me/' + BOT; }
-  });
-  sheet.classList.add('show');
-  backdrop.classList.add('show');
-}
-
-function close(){
-  sheet.classList.remove('show');
-  backdrop.classList.remove('show');
-}
-backdrop.addEventListener('click', close);
-q.addEventListener('input', e => render(e.target.value));
-render('');
-</script>
-</body>
-</html>'''
 
 BOT_USERNAME = ""
 application = None
 
 
 async def handle_index(request):
-    html = (HTML
-            .replace("__DATA__", json.dumps(SERVICES, ensure_ascii=False))
-            .replace("__BOT__", BOT_USERNAME))
+    html = HTML.replace("__DATA__", json.dumps(SERVICES, ensure_ascii=False)).replace("__BOT__", BOT_USERNAME)
     return web.Response(text=html, content_type="text/html")
 
 
@@ -364,6 +528,10 @@ async def main():
     log.info("Bot @%s", BOT_USERNAME)
 
     await application.bot.set_webhook(BASE_URL + "/" + TOKEN, drop_pending_updates=True)
+    await application.bot.set_chat_menu_button(
+        menu_button=MenuButtonWebApp(text="Подписки", web_app=WebAppInfo(url=BASE_URL + "/"))
+    )
+    log.info("Menu button set")
 
     app = web.Application()
     app.router.add_get("/", handle_index)
