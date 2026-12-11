@@ -695,7 +695,7 @@ li{margin-bottom:10px;font-size:15px;line-height:1.45}
 def welcome_kb():
     return InlineKeyboardMarkup([[
         InlineKeyboardButton(
-            "Открыть приложение",
+            "Открыть SubOff",
             web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION),
         )
     ]])
