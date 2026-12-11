@@ -26,7 +26,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "8"
+APP_VERSION = "9"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -406,22 +406,27 @@ HTML = '''<!doctype html>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#06070c;--text:#eef1f7;--hint:#8b94a6;--accent:#8b5cff;--accent2:#25d0e6;--line:rgba(255,255,255,.10)}
+:root{--bg:#05060b;--text:#eef1f7;--hint:#8f98aa;--accent:#8b5cff;--accent2:#25d0e6;--line:rgba(255,255,255,.10)}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:hidden}
-#aurora{position:fixed;inset:-25%;z-index:0;filter:blur(70px);opacity:.8;pointer-events:none}
-#aurora i{position:absolute;display:block;border-radius:50%;mix-blend-mode:screen;animation:float 22s ease-in-out infinite}
-#aurora i:nth-child(1){width:54vmax;height:54vmax;left:-10%;top:-8%;background:radial-gradient(circle at 35% 35%,#7b5cff,transparent 62%)}
-#aurora i:nth-child(2){width:46vmax;height:46vmax;right:-12%;top:6%;background:radial-gradient(circle at 60% 40%,#1fb6ff,transparent 62%);animation-duration:27s;animation-delay:-7s}
-#aurora i:nth-child(3){width:44vmax;height:44vmax;left:4%;bottom:-14%;background:radial-gradient(circle at 50% 50%,#ff4fa3,transparent 62%);animation-duration:24s;animation-delay:-13s}
-#aurora i:nth-child(4){width:38vmax;height:38vmax;right:0;bottom:-8%;background:radial-gradient(circle at 50% 50%,#25d0e6,transparent 62%);animation-duration:29s;animation-delay:-19s}
-@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}33%{transform:translate3d(8%,-10%,0) scale(1.18)}66%{transform:translate3d(-9%,7%,0) scale(.92)}}
-#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,7,12,.32) 0%,rgba(6,7,12,.62) 45%,rgba(6,7,12,.82) 100%)}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#mesh{position:absolute;inset:-45%;background:conic-gradient(from 0deg at 50% 50%,#7b5cff,#1fb6ff,#25d0e6,#2ee6a8,#ffd166,#ff4fa3,#a855f7,#7b5cff);filter:blur(80px);opacity:.42;animation:spin 46s linear infinite;mix-blend-mode:screen}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bg .blob{position:absolute;border-radius:50%;filter:blur(72px);mix-blend-mode:screen;opacity:.72;animation:drift 26s ease-in-out infinite}
+#bg .blob:nth-child(2){width:56vmax;height:56vmax;left:-14%;top:-10%;background:radial-gradient(circle at 35% 35%,#7b5cff,transparent 62%)}
+#bg .blob:nth-child(3){width:46vmax;height:46vmax;right:-14%;top:2%;background:radial-gradient(circle at 60% 40%,#1fb6ff,transparent 62%);animation-duration:31s;animation-delay:-6s}
+#bg .blob:nth-child(4){width:40vmax;height:40vmax;left:22%;top:26%;background:radial-gradient(circle at 50% 50%,#25d0e6,transparent 62%);animation-duration:24s;animation-delay:-12s}
+#bg .blob:nth-child(5){width:44vmax;height:44vmax;left:-8%;bottom:-16%;background:radial-gradient(circle at 50% 50%,#ff4fa3,transparent 62%);animation-duration:28s;animation-delay:-18s}
+#bg .blob:nth-child(6){width:38vmax;height:38vmax;right:-6%;bottom:-10%;background:radial-gradient(circle at 50% 50%,#2ee6a8,transparent 62%);animation-duration:34s;animation-delay:-9s}
+#bg .blob:nth-child(7){width:32vmax;height:32vmax;right:14%;top:38%;background:radial-gradient(circle at 50% 50%,#ffd166,transparent 62%);animation-duration:22s;animation-delay:-15s}
+#bg .blob:nth-child(8){width:36vmax;height:36vmax;left:34%;bottom:2%;background:radial-gradient(circle at 50% 50%,#a855f7,transparent 62%);animation-duration:29s;animation-delay:-22s}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(9%,-11%,0) scale(1.2)}50%{transform:translate3d(-7%,8%,0) scale(.9)}75%{transform:translate3d(5%,6%,0) scale(1.1)}}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,6,11,.20) 0%,rgba(5,6,11,.48) 42%,rgba(5,6,11,.78) 100%)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--line);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
 main{position:relative;z-index:2;padding-bottom:112px}
 #err{display:none;margin:10px 16px 0;padding:10px 12px;border-radius:14px;background:rgba(255,80,80,.14);border:1px solid rgba(255,120,120,.3);color:#ffc2c2;font-size:12.5px;line-height:1.4}
 header{padding:20px 18px 10px}
 .kicker{font-size:12px;letter-spacing:2.4px;text-transform:uppercase;color:var(--hint);margin-bottom:8px}
-h1{margin:0 0 6px;font-size:30px;line-height:1.1;letter-spacing:-1px;font-weight:700;background:linear-gradient(120deg,#fff 20%,#c9b8ff 60%,#8fe6ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+h1{margin:0 0 6px;font-size:30px;line-height:1.1;letter-spacing:-1px;font-weight:700;background:linear-gradient(120deg,#fff 20%,#c9b8ff 55%,#8fe6ff 85%,#b6ffe4 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sub{margin:0 0 16px;font-size:13.5px;color:var(--hint);line-height:1.45}
 h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-transform:uppercase;letter-spacing:1.4px}
 .screen{display:none;padding:0 16px 20px}
@@ -487,12 +492,17 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
 .note{font-size:12.5px;color:var(--hint);line-height:1.5;margin-bottom:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .lbl{display:block;font-size:12px;color:var(--hint);margin:16px 0 8px;letter-spacing:.3px}
 .inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none}
-.primary{width:100%;padding:16px;margin-top:20px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 55%,#25d0e6);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
+.primary{width:100%;padding:16px;margin-top:20px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 45%,#25d0e6 75%,#2ee6a8 100%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
 .primary:active{transform:scale(.975)}
 </style>
 </head>
 <body>
-<div id="aurora"><i></i><i></i><i></i><i></i></div>
+<div id="bg">
+  <div id="mesh"></div>
+  <span class="blob"></span><span class="blob"></span><span class="blob"></span>
+  <span class="blob"></span><span class="blob"></span><span class="blob"></span>
+  <span class="blob"></span>
+</div>
 <div id="veil"></div>
 <div id="err"></div>
 <main>
