@@ -5,9 +5,9 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters, C
 
 logging.basicConfig(level=logging.INFO)
 
-TOKEN = os.environ["BOT_TOKEN"]
+TOKEN = os.environ["BOT_TOKEN"].strip()
 PORT = int(os.environ.get("PORT", 8080))
-BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "")
+BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 
 INSTRUCTIONS = {
     "3zaem": "📌 3zaem:\n1. Зайди на 3zaem.ru\n2. Личный кабинет → Подписки\n3. «Отменить подписку»\n4. Подтверди по SMS",
