@@ -1,13 +1,22 @@
 import os
+import re
 import logging
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("bot")
 
-TOKEN = os.environ["BOT_TOKEN"].strip()
-PORT = int(os.environ.get("PORT", 8080))
+raw = os.environ.get("BOT_TOKEN", "")
+TOKEN = re.sub(r"\s+", "", raw)
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+PORT = int(os.environ.get("PORT", 8080))
+
+if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
+    log.error("BOT_TOKEN битый: длина=%s, начало=%r", len(TOKEN), TOKEN[:12])
+    raise SystemExit(1)
+
+log.info("TOKEN OK, length=%s", len(TOKEN))
 
 INSTRUCTIONS = {
     "3zaem": "📌 3zaem:\n1. Зайди на 3zaem.ru\n2. Личный кабинет → Подписки\n3. «Отменить подписку»\n4. Подтверди по SMS",
