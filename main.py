@@ -8,7 +8,7 @@ import asyncio
 import logging
 import calendar
 import urllib.parse
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import asyncpg
 from aiohttp import web
@@ -27,7 +27,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "11"
+APP_VERSION = "12"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -271,6 +271,39 @@ DOMAINS = {
     "apple": "apple.com", "google": "play.google.com",
 }
 
+EXTRA_ALIASES = {
+    "yandex": ["яндекс плюс", "yandex plus", "yandexplus", "плюс подписка", "yandex plus"],
+    "kinopoisk": ["кинопоиск", "kinopoisk", "кинопоиск hd"],
+    "ivi": ["иви", "ivi.ru"],
+    "okko": ["окко", "okko.tv"],
+    "wink": ["винк", "wink", "ростелеком тв"],
+    "sber": ["сберпрайм", "sberprime", "сбер прайм"],
+    "tbank": ["т-банк pro", "tinkoff pro", "тинькофф pro", "тбанк pro", "t-bank pro"],
+    "vk": ["vk музыка", "вк музыка", "vk music"],
+    "zvuk": ["звук", "zvuk.com"],
+    "mtsmusic": ["мтс музыка", "music.mts"],
+    "ytpremium": ["youtube premium", "ютуб премиум", "youtube"],
+    "apple": ["apple.com/bill", "itunes", "apple music", "apple tv"],
+    "google": ["google play", "googleplay", "гугл плей"],
+    "chatgpt": ["openai", "chatgpt", "чатгпт"],
+    "telegram": ["telegram premium", "телеграм премиум", "tg premium"],
+    "ozon": ["ozon premium", "озон premium", "озон премиум"],
+    "wb": ["wb клуб", "wildberries", "вайлдберриз", "вб клуб"],
+    "litres": ["литрес", "litres"],
+    "yandex360": ["яндекс 360", "yandex 360", "яндекс диск"],
+    "cloudmail": ["облако mail", "cloud.mail", "мейл облако"],
+    "icloud": ["icloud", "айклауд"],
+    "3zaem": ["3zaem", "займ 3"],
+    "yammarket": ["маркет плюс", "market.yandex"],
+    "mtspremium": ["мтс premium", "мтс премиум"],
+    "beeline": ["билайн premium", "билайн премиум"],
+    "psplus": ["playstation plus", "ps plus", "пс плюс"],
+    "gamepass": ["game pass", "xbox game"],
+    "geforce": ["geforce now", "geforcenow"],
+    "skyeng": ["skyeng", "скайенг"],
+    "puzzle": ["puzzle english", "пазл инглиш"],
+}
+
 
 def services_payload():
     out = {}
@@ -284,13 +317,200 @@ def services_payload():
 WELCOME = (
     "🟣 <b>SubOff</b> — подписки под контролем\n\n"
     "Сколько уходит в месяц, когда следующее списание и как отменить любую подписку за минуту.\n\n"
-    "Всё внутри приложения: каталог сервисов, твои подписки с суммами, календарь списаний.\n\n"
+    "Внутри: каталог сервисов, сканер выписки, пробные периоды, календарь списаний.\n\n"
     "За 3 дня до списания напишу сюда."
 )
 
 
+# ==================== СКАНЕР ====================
+
+CUR = r"(?:₽|руб(?:\.|лей|ля)?|rub|rur|р\.)"
+AMOUNT_CUR_RE = re.compile(r"(\d{1,3}(?:[ \u00a0]\d{3})+|\d{1,7})(?:[.,](\d{1,2}))?\s*" + CUR, re.I)
+PLAIN_NUM_RE = re.compile(r"(?<\![\d.,])(\d{2,6})(?:[.,]\d{2})?(?\![\d.,])")
+DATE_RE = re.compile(r"\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b")
+DATE_WORD_RE = re.compile(r"\b(\d{1,2})\s+(янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)\w*\s*(\d{4})?", re.I)
+MONTHS = {"янв": 1, "фев": 2, "мар": 3, "апр": 4, "ма": 5, "июн": 6,
+          "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12}
+
+
+def norm_text(s):
+    s = str(s or "").lower().replace("ё", "е")
+    s = s.replace("\u00a0", " ").replace("\u2009", " ").replace("\t", " ")
+    s = re.sub(r"[ ]{2,}", " ", s)
+    return s
+
+
+def build_matchers():
+    out = []
+    for k, d in SERVICES.items():
+        al = {d["name"].lower(), k}
+        for e in EXTRA_ALIASES.get(k, []):
+            al.add(e)
+        for a in al:
+            a = a.strip()
+            if len(a) >= 3:
+                out.append((k, a))
+    out.sort(key=lambda x: len(x[1]), reverse=True)
+    return out
+
+
+MATCHERS = build_matchers()
+
+
+def find_amount(line):
+    m = AMOUNT_CUR_RE.search(line)
+    if m:
+        try:
+            return int(m.group(1).replace(" ", "").replace("\u00a0", ""))
+        except Exception:
+            pass
+    for m in PLAIN_NUM_RE.finditer(line):
+        v = int(m.group(1))
+        if 20 <= v <= 100000:
+            return v
+    return 0
+
+
+def find_date(line):
+    m = DATE_RE.search(line)
+    if m:
+        try:
+            dd = int(m.group(1))
+            mm = int(m.group(2))
+            yy = m.group(3)
+            year = date.today().year
+            if yy:
+                year = int(yy)
+                if year < 100:
+                    year += 2000
+            if 1 <= dd <= 31 and 1 <= mm <= 12:
+                return date(year, mm, dd)
+        except Exception:
+            pass
+    m = DATE_WORD_RE.search(line)
+    if m:
+        try:
+            dd = int(m.group(1))
+            mm = MONTHS.get(m.group(2)[:3])
+            yy = m.group(3)
+            year = int(yy) if yy else date.today().year
+            if mm and 1 <= dd <= 31:
+                return date(year, mm, dd)
+        except Exception:
+            pass
+    return None
+
+
+def next_month(d):
+    m, y = d.month + 1, d.year
+    if m > 12:
+        m, y = 1, y + 1
+    day = min(d.day, calendar.monthrange(y, m)[1])
+    return date(y, m, day)
+
+
+def scan_text(raw):
+    text = norm_text(raw)
+    found = {}
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line or len(line) < 3:
+            continue
+        for key, alias in MATCHERS:
+            pat = r"(?<\![a-zа-я0-9])" + re.escape(alias) + r"(?\![a-zа-я0-9])"
+            if re.search(pat, line):
+                rec = found.setdefault(key, {"prices": [], "dates": []})
+                p = find_amount(line)
+                if p:
+                    rec["prices"].append(p)
+                d = find_date(line)
+                if d:
+                    rec["dates"].append(d)
+                break
+
+    out = []
+    today = date.today()
+    for key, rec in found.items():
+        d = SERVICES.get(key)
+        if not d:
+            continue
+        prices = rec["prices"]
+        price = 0
+        if prices:
+            price = max(set(prices), key=prices.count)
+        dates = sorted(rec["dates"])
+        if dates:
+            nxt = next_month(dates[-1])
+            while nxt < today:
+                nxt = next_month(nxt)
+        else:
+            nxt = today + timedelta(days=30)
+        out.append({
+            "key": key,
+            "name": d["name"],
+            "emoji": d["emoji"],
+            "price": price,
+            "period": "month",
+            "next": nxt.isoformat(),
+            "domain": DOMAINS.get(key, ""),
+            "hits": len(prices),
+        })
+    out.sort(key=lambda x: (-x["price"], x["name"]))
+    return out
+
+
+async def ocr_image(data: bytes) -> str:
+    key = os.environ.get("OCR_API_KEY", "helloworld").strip() or "helloworld"
+    try:
+        form = aiohttp.FormData()
+        form.add_field("apikey", key)
+        form.add_field("language", "rus")
+        form.add_field("OCREngine", "2")
+        form.add_field("scale", "true")
+        form.add_field("isTable", "true")
+        form.add_field("file", data, filename="scan.jpg", content_type="image/jpeg")
+        timeout = aiohttp.ClientTimeout(total=35)
+        async with aiohttp.ClientSession(timeout=timeout) as sess:
+            async with sess.post("https://api.ocr.space/parse/image", data=form) as r:
+                j = await r.json(content_type=None)
+        if j.get("IsErroredOnProcessing"):
+            log.warning("OCR error: %s", j.get("ErrorMessage"))
+            return ""
+        parts = j.get("ParsedResults") or []
+        return "\n".join(p.get("ParsedText", "") for p in parts)
+    except Exception as e:
+        log.warning("OCR failed: %s", e)
+        return ""
+
+
+def fmt_short(d):
+    try:
+        return d.strftime("%d.%m.%Y")
+    except Exception:
+        return str(d)
+
+
+def scan_reply(found):
+    if not found:
+        return (
+            "🔍 Подписок не нашёл.\n\n"
+            "Пришли выписку за месяц целиком или вставь текст из СМС — "
+            "в нём должно быть название сервиса и сумма."
+        )
+    total = sum(f["price"] for f in found)
+    lines = []
+    for f in found:
+        p = f"{f['price']} ₽" if f["price"] else "сумма не распознана"
+        lines.append(f"• {f['emoji']} {f['name']} — {p} · {fmt_short(date.fromisoformat(f['next']))}")
+    head = f"🔍 Нашёл <b>{len(found)}</b>"
+    if total:
+        head += f" на <b>{total} ₽/мес</b> ({total * 12} ₽/год)"
+    return head + ":\n\n" + "\n".join(lines) + "\n\nОткрой приложение → «Сканер» → добавь в «Мои»."
+
+
+# ==================== ХРАНИЛИЩЕ ====================
+
 def dsn_clean(url):
-    """asyncpg не понимает sslmode и channel_binding в query — вырезаем, ssl включаем отдельно."""
     if not url:
         return "", False
     need_ssl = ("sslmode=require" in url) or ("neon.tech" in url)
@@ -361,7 +581,6 @@ async def load_store():
 
 
 async def persist_user(uid):
-    """Сохранить одного пользователя: в базу, при её отсутствии — в файл."""
     u = store["users"].get(str(uid))
     if not u:
         return
@@ -446,18 +665,14 @@ def advance(d, period):
         y = d.year + 1
         day = min(d.day, calendar.monthrange(y, d.month)[1])
         return date(y, d.month, day)
-    m, y = d.month + 1, d.year
-    if m > 12:
-        m, y = 1, y + 1
-    day = min(d.day, calendar.monthrange(y, m)[1])
-    return date(y, m, day)
+    return next_month(d)
 
 
 def clean_items(raw):
     out = []
     if not isinstance(raw, list):
         return out
-    for it in raw[:100]:
+    for it in raw[:200]:
         if not isinstance(it, dict):
             continue
         d = parse_d(it.get("next"))
@@ -477,6 +692,7 @@ def clean_items(raw):
             "next": d.isoformat(),
             "status": "cancelled" if it.get("status") == "cancelled" else "active",
             "notified": str(it.get("notified") or "")[:10],
+            "trial": bool(it.get("trial")),
         })
     return out
 
@@ -547,16 +763,17 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .card2 b{font-size:15px}
 .muted{font-size:13px;color:var(--hint);line-height:1.5;margin:8px 0 0}
 .badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:9px;background:rgba(139,92,255,.22);color:#c9b8ff;font-size:10.5px;font-weight:700;letter-spacing:.4px;vertical-align:middle}
+.badge.trial{background:rgba(255,209,102,.18);color:#ffd166}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
 .track{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .25s;flex:0 0 auto}
 .track.on{background:linear-gradient(120deg,#8b5cff,#25d0e6)}
 .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,.9,.2,1);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .track.on .knob{transform:translateX(22px)}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:8px;border-radius:26px;z-index:7}
-#ind{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px) / 4);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .34s cubic-bezier(.3,.9,.2,1);z-index:1}
+#ind{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px) / 5);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .34s cubic-bezier(.3,.9,.2,1);z-index:1}
 .tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer;transition:color .25s}
-.tab svg{width:21px;height:21px}
-.tab small{font-size:10px;font-weight:600;letter-spacing:.2px}
+.tab svg{width:20px;height:20px}
+.tab small{font-size:9.5px;font-weight:600;letter-spacing:.1px}
 .tab.active{color:#fff}
 #backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s;z-index:8}
 #backdrop.show{opacity:1;pointer-events:auto}
@@ -571,8 +788,8 @@ li{counter-increment:s;margin-bottom:12px;font-size:15px;line-height:1.45;paddin
 li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#c9b8ff;background:rgba(139,92,255,.18);border:1px solid rgba(139,92,255,.3)}
 .note{font-size:12.5px;color:var(--hint);line-height:1.5;margin-bottom:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .lbl{display:block;font-size:12px;color:var(--hint);margin:16px 0 8px;letter-spacing:.3px}
-.inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none}
-.primary{width:100%;padding:16px;margin-top:20px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 45%,#25d0e6 75%,#2ee6a8 100%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
+.inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none;resize:vertical}
+.primary{width:100%;padding:16px;margin-top:16px;border:0;border-radius:18px;background:linear-gradient(120deg,#8b5cff,#5a8dff 45%,#25d0e6 75%,#2ee6a8 100%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(90,80,255,.4);transition:transform .12s}
 .primary:active{transform:scale(.975)}
 @media (prefers-reduced-motion: reduce){#bg .blob{animation:none}}
 </style>
@@ -608,6 +825,17 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     <div id="mine-list"></div>
   </section>
 
+  <section class="screen" id="screen-scan">
+    <header>
+      <div class="kicker">SubOff</div>
+      <h1>Сканер</h1>
+      <p class="sub">Вставь текст из СМС или выписки банка — найду подписки</p>
+    </header>
+    <textarea id="scan-in" class="inp" rows="7" placeholder="12.12 ЯНДЕКС ПЛЮС 399,00 ₽&#10;10.12 SPOTIFY 199,00 ₽&#10;08.12 OZON PREMIUM 199 ₽"></textarea>
+    <button class="primary" id="scan-go">Разобрать</button>
+    <div id="scan-out" class="list" style="margin-top:16px"></div>
+  </section>
+
   <section class="screen" id="screen-cal">
     <header>
       <div class="kicker">SubOff</div>
@@ -637,9 +865,13 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M2.5 10h19"/></svg>
     <small>Мои</small>
   </button>
+  <button class="tab" data-tab="scan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16"/><path d="M8 12h8"/></svg>
+    <small>Сканер</small>
+  </button>
   <button class="tab" data-tab="cal">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>
-    <small>Календарь</small>
+    <small>Кален.</small>
   </button>
   <button class="tab" data-tab="profile">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
@@ -696,6 +928,9 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     if (!el) return;
     el.style.display = "block";
     el.textContent = "Ошибка: " + msg;
+  }
+  function toast(msg){
+    if (tg && tg.showAlert) { tg.showAlert(msg); } else { alert(msg); }
   }
 
   function pad(n){ return (n < 10 ? "0" : "") + n; }
@@ -814,25 +1049,30 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     showSheet();
   }
 
-  function openForm(k){
+  function openForm(k, preset){
     var d = DATA[k];
     if (!d) return;
+    preset = preset || {};
     $("sheet-body").innerHTML =
       '<div class="sheet-head">' + logo(d, true) +
-      '<div><b>' + d.name + '</b><small>Сумма и дата списания</small></div></div>' +
+      '<div><b>' + d.name + '</b><small>Сумма и дата</small></div></div>' +
       '<label class="lbl">Сколько платишь, ₽</label>' +
-      '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299">' +
+      '<input class="inp" id="f-price" type="number" inputmode="numeric" placeholder="299" value="' + (preset.price || "") + '">' +
       '<label class="lbl">Период</label>' +
       '<select class="inp" id="f-period"><option value="month">в месяц</option><option value="year">в год</option></select>' +
-      '<label class="lbl">Дата следующего списания</label>' +
-      '<input class="inp" id="f-date" type="date" value="' + addDays(30) + '">' +
+      '<label class="lbl">Тип</label>' +
+      '<select class="inp" id="f-kind"><option value="paid">обычная подписка</option><option value="trial">пробный период</option></select>' +
+      '<label class="lbl" id="f-datelbl">Дата следующего списания</label>' +
+      '<input class="inp" id="f-date" type="date" value="' + (preset.next || addDays(30)) + '">' +
       '<button class="primary" id="savebtn">Сохранить</button>';
+    $("f-kind").addEventListener("change", function(){
+      $("f-datelbl").textContent = (this.value === "trial")
+        ? "Дата окончания пробного периода"
+        : "Дата следующего списания";
+    });
     $("savebtn").addEventListener("click", function(){
       var price = parseInt($("f-price").value || "0", 10);
-      if (!price || price <= 0) {
-        if (tg && tg.showAlert) { tg.showAlert("Укажи сумму"); } else { alert("Укажи сумму"); }
-        return;
-      }
+      if (!price || price <= 0) { toast("Укажи сумму"); return; }
       click(520);
       state.items.push({
         id: String(Date.now()) + Math.floor(Math.random() * 1000),
@@ -840,7 +1080,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
         price: price,
         period: $("f-period").value,
         next: $("f-date").value || addDays(30),
-        status: "active", notified: ""
+        status: "active", notified: "",
+        trial: $("f-kind").value === "trial"
       });
       save(); closeSheet(); renderAll(); switchTab("mine");
     });
@@ -856,14 +1097,17 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       '<div class="glass"><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
       '<div class="glass"><small>В год</small><b>' + fmt(y) + '</b></div></div>';
     if (!act.length) {
-      html += '<div class="empty">Пока пусто. Открой каталог и добавь подписку — посчитаем, сколько уходит.</div>';
+      html += '<div class="empty">Пока пусто. Открой каталог или сканер — добавь подписку, и посчитаем, сколько уходит.</div>';
     }
     act.forEach(function(i){
       var dl = daysLeft(i.next);
       var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+      var tag = i.trial ? ' <span class="badge trial">ПРОБНЫЙ</span>' : "";
+      var sub = i.trial
+        ? "пробный до " + fmtDate(i.next) + " · спишут " + fmt(i.price)
+        : fmt(i.price) + (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail;
       html += '<div class="row glass"><span class="emoji">' + (i.emoji || "") + '</span>' +
-        '<div class="txt"><b>' + i.name + '</b><small>' + fmt(i.price) +
-        (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail +
+        '<div class="txt"><b>' + i.name + tag + '</b><small>' + sub +
         '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
     });
     $("mine-list").innerHTML = html;
@@ -880,6 +1124,56 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     }
   }
 
+  function renderScan(found){
+    var box = $("scan-out");
+    if (!found || !found.length) {
+      box.innerHTML = '<div class="empty">Ничего не нашлось. Вставь выписку за месяц целиком или текст из СМС.</div>';
+      return;
+    }
+    var total = 0;
+    found.forEach(function(f){ total += (f.price || 0); });
+    var head = '<div class="card2 glass" style="margin-bottom:10px"><b>Нашёл ' + found.length + '</b>' +
+      '<p class="muted">Всего ' + fmt(total) + ' в месяц, ' + fmt(total * 12) + ' в год. Проверь суммы и добавь нужное.</p></div>';
+    box.innerHTML = head + found.map(function(f, idx){
+      return '<div class="row glass"><span class="emoji">' + (f.emoji || "") + '</span>' +
+        '<div class="txt"><b>' + f.name + '</b><small>' +
+        (f.price ? fmt(f.price) : "сумма не распознана") + ' · ' + fmtDate(f.next) +
+        '</small></div><button class="mini" data-add="' + idx + '">Добавить</button></div>';
+    }).join("");
+    var btns = box.querySelectorAll("[data-add]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function(){
+        var f = found[parseInt(this.getAttribute("data-add"), 10)];
+        if (!f) return;
+        click(560);
+        if (!f.price) { openForm(f.key, { next: f.next }); return; }
+        state.items.push({
+          id: String(Date.now()) + Math.floor(Math.random() * 1000),
+          key: f.key, name: f.name, emoji: f.emoji || "",
+          price: f.price, period: "month", next: f.next,
+          status: "active", notified: "", trial: false
+        });
+        save(); renderAll();
+        this.textContent = "Добавлено";
+        this.disabled = true;
+      });
+    }
+  }
+
+  function scanGo(){
+    var t = ($("scan-in").value || "").trim();
+    if (!t) { toast("Вставь текст выписки"); return; }
+    click(660);
+    $("scan-out").innerHTML = '<div class="empty">Разбираю…</div>';
+    fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: t })
+    }).then(function(r){ return r.json(); })
+      .then(function(d){ renderScan(d.found || []); })
+      .catch(function(e){ showErr("сканер: " + e.message); });
+  }
+
   function renderCal(){
     var act = state.items.filter(function(i){ return i.status === "active"; })
       .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
@@ -890,7 +1184,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     $("cal-list").innerHTML = act.map(function(i){
       var dl = daysLeft(i.next);
       var soon = dl >= 0 && dl <= 7;
-      var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
+      var tail = i.trial ? "конец пробного" : (dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн."));
       return '<div class="calrow glass' + (soon ? " soon" : "") + '">' +
         '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
         '<div class="txt"><b>' + (i.emoji || "") + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
@@ -931,13 +1225,13 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       '<div class="switch"><span class="muted">' + (soundOn ? "Включён" : "Выключен") + '</span>' +
       '<div class="track' + (soundOn ? " on" : "") + '" id="sndtrack"><div class="knob"></div></div></div></div>';
 
-    html += '<h3>Напоминания</h3><div class="card2 glass"><b>За 3 дня до списания</b>' +
-      '<p class="muted">Бот напишет в чат и подскажет, как отменить.</p></div>';
+    html += '<h3>Напоминания</h3><div class="card2 glass"><b>Списания и пробные</b>' +
+      '<p class="muted">За 3 дня до списания и за день до конца пробного периода — напишу в чат.</p></div>';
 
     html += '<h3>Хранение</h3><div class="card2 glass"><b>' +
       (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
       '<p class="muted">' + (cloud
-        ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: Telegram ID, название сервиса, сумма и дата списания."
+        ? "Список лежит в облаке Telegram и синхронизируется между устройствами. На сервере — только то, что нужно для напоминаний: Telegram ID, название сервиса, сумма и дата."
         : "Облако недоступно — список хранится только на этом устройстве.") + '</p></div>';
 
     $("profile-body").innerHTML = html;
@@ -1008,11 +1302,14 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       renderAll();
       try { loadCloud(); } catch(e){}
       whoAmI();
+      var m = /[?&]tab=([a-z]+)/.exec(location.search || "");
+      if (m) switchTab(m[1]);
     });
   }
 
   $("backdrop").addEventListener("click", closeSheet);
   $("q").addEventListener("input", function(){ try { renderCatalog(); } catch(e){} });
+  $("scan-go").addEventListener("click", scanGo);
 
   boot();
 })();
@@ -1034,6 +1331,47 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(WELCOME, parse_mode="HTML", reply_markup=welcome_kb())
 
 
+async def on_scan(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🔍 <b>Сканер подписок</b>\n\n"
+        "Пришли скриншот выписки из банка или вставь текст из СМС — найду подписки, суммы и даты.\n\n"
+        "Пример текста:\n"
+        "<code>12.12 ЯНДЕКС ПЛЮС 399,00 ₽\n"
+        "10.12 SPOTIFY 199,00 ₽</code>",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("Открыть сканер", web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION + "&tab=scan"))
+        ]]),
+    )
+
+
+async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = update.message
+    if not msg.photo:
+        return
+    await msg.chat.send_action("typing")
+    try:
+        f = await context.bot.get_file(msg.photo[-1].file_id)
+        data = bytes(await f.download_as_bytearray())
+    except Exception as e:
+        log.warning("Photo download failed: %s", e)
+        await msg.reply_text("Не смог скачать картинку. Пришли ещё раз или вставь текст.")
+        return
+
+    text = await ocr_image(data)
+    if not text.strip():
+        await msg.reply_text(
+            "Картинку прочитать не удалось.\n\n"
+            "Скопируй текст из СМС или выписки и пришли сообщением — разберу его точно.",
+            reply_markup=welcome_kb(),
+        )
+        return
+
+    found = scan_text(text)
+    log.info("Scan photo uid=%s found=%s", update.effective_user.id, len(found))
+    await msg.reply_text(scan_reply(found), parse_mode="HTML", reply_markup=welcome_kb())
+
+
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
@@ -1051,24 +1389,36 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     t = (update.message.text or "").strip().lower()
-    found = None
+    if not t:
+        return
+
+    found_key = None
     for k, d in SERVICES.items():
         if t == k or t in d["name"].lower():
-            found = k
+            found_key = k
             break
-    if found:
-        d = SERVICES[found]
+
+    if found_key:
+        d = SERVICES[found_key]
         body = "\n".join(f"{i}. {s}" for i, s in enumerate(d["steps"], 1))
         text = f"{d['emoji']} <b>{d['name']}</b>\n\n{body}"
         if d.get("note"):
             text += "\n\n<i>" + d["note"] + "</i>"
         await update.message.reply_text(text, parse_mode="HTML", reply_markup=welcome_kb())
-    else:
-        await update.message.reply_text(
-            "Такого сервиса пока нет в каталоге.\n\n"
-            "Открой приложение — там поиск по всем сервисам.",
-            reply_markup=welcome_kb(),
-        )
+        return
+
+    if len(t) > 40 or re.search(r"\d{2,}", t):
+        found = scan_text(t)
+        if found:
+            log.info("Scan text uid=%s found=%s", update.effective_user.id, len(found))
+            await update.message.reply_text(scan_reply(found), parse_mode="HTML", reply_markup=welcome_kb())
+            return
+
+    await update.message.reply_text(
+        "Такого сервиса пока нет в каталоге.\n\n"
+        "Открой приложение — там поиск по всем сервисам и сканер выписки.",
+        reply_markup=welcome_kb(),
+    )
 
 
 BOT_USERNAME = ""
@@ -1107,6 +1457,17 @@ async def handle_me(request):
     return web.json_response({"ok": False})
 
 
+async def handle_scan(request):
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"found": []})
+    text = str(body.get("text") or "")[:20000]
+    found = scan_text(text)
+    log.info("Scan api len=%s found=%s", len(text), len(found))
+    return web.json_response({"found": found})
+
+
 async def handle_sync(request):
     try:
         body = await request.json()
@@ -1138,6 +1499,38 @@ async def check_reminders():
                 d = parse_d(it.get("next"))
                 if not d:
                     continue
+
+                if it.get("trial"):
+                    days = (d - today).days
+                    if days < 0:
+                        it["trial"] = False
+                        it["next"] = advance(d, it.get("period", "month")).isoformat()
+                        it["notified"] = ""
+                        changed = True
+                        continue
+                    if days > 1:
+                        continue
+                    if it.get("notified") == today.isoformat():
+                        continue
+                    when = "сегодня" if days == 0 else "завтра"
+                    text = (
+                        f"🧪 <b>Пробный период: {it.get('emoji','')} {it.get('name','')}</b>\n\n"
+                        f"{when} он закончится и спишут {it.get('price',0)} ₽.\n"
+                        f"Дата: {d.strftime('%d.%m.%Y')}.\n\n"
+                        "Не нужна — отмени сегодня, иначе продлится автоматически."
+                    )
+                    try:
+                        await application.bot.send_message(
+                            chat_id=int(uid), text=text, parse_mode="HTML",
+                            reply_markup=welcome_kb(),
+                        )
+                        it["notified"] = today.isoformat()
+                        changed = True
+                        log.info("Trial reminder uid=%s item=%s days=%s", uid, it.get("name"), days)
+                    except Exception as e:
+                        log.warning("Trial reminder failed uid=%s: %s", uid, e)
+                    continue
+
                 moved = False
                 while d < today:
                     d = advance(d, it.get("period", "month"))
@@ -1168,7 +1561,7 @@ async def check_reminders():
                 except Exception as e:
                     log.warning("Reminder failed uid=%s: %s", uid, e)
         if changed:
-            for uid in store["users"]:
+            for uid in list(store["users"].keys()):
                 await persist_user(uid)
 
 
@@ -1202,7 +1595,9 @@ async def main():
     application = Application.builder().token(TOKEN).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("help", start))
+    application.add_handler(CommandHandler("scan", on_scan))
     application.add_handler(CallbackQueryHandler(on_callback))
+    application.add_handler(MessageHandler(filters.PHOTO, on_photo))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
 
     await application.initialize()
@@ -1225,7 +1620,7 @@ async def main():
     app.router.add_get("/", handle_index)
     app.router.add_get("/api/services", handle_services)
     app.router.add_get("/health", handle_health)
-    app.router.add_post("/api/me", handle_me)
+    app.router.add_post("/api/me", handle_me) app.router.add_post("/api/scan", handle_scan)
     app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
