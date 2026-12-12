@@ -189,7 +189,7 @@ WELCOME = (
 
 CUR = r"(?:₽|руб(?:\.|лей|ля)?|rub|rur|р\.)"
 AMOUNT_CUR_RE = re.compile(r"(\d{1,3}(?:[ \u00a0]\d{3})+|\d{1,7})(?:[.,](\d{1,2}))?\s*" + CUR, re.I)
-PLAIN_NUM_RE = re.compile(r"(?<\![\d.,])(\d{2,6})(?:[.,]\d{2})?(?\![\d.,])")
+PLAIN_NUM_RE = re.compile(r"(\d{2,6})(?:[.,]\d{2})?")
 DATE_RE = re.compile(r"\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b")
 DATE_WORD_RE = re.compile(r"\b(\d{1,2})\s+(янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)\w*\s*(\d{4})?", re.I)
 MONTHS = {"янв": 1, "фев": 2, "мар": 3, "апр": 4, "май": 5, "мая": 5, "июн": 6,
@@ -279,7 +279,7 @@ def scan_text(raw):
         if not line or len(line) < 3:
             continue
         for key, alias in MATCHERS:
-            pat = r"(?<\![a-zа-я0-9])" + re.escape(alias) + r"(?\![a-zа-я0-9])"
+            pat = re.escape(alias)
             if re.search(pat, line):
                 rec = found.setdefault(key, {"prices": [], "dates": []})
                 p = find_amount(line)
