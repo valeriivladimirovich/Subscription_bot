@@ -28,6 +28,7 @@ TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
 APP_VERSION = "12"
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -38,242 +39,105 @@ if not BASE_URL.startswith("https://"):
 
 log.info("TOKEN OK, length=%s", len(TOKEN))
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 STORE_PATH = "reminders.json"
 store = {"users": {}}
 store_lock = asyncio.Lock()
 pool = None
 
 SERVICES = {
-    "yandex": {"name": "Яндекс Плюс", "emoji": "🟡", "where": "сайт или приложение",
-        "steps": ["Открой plus.yandex.ru и войди в аккаунт", "Раздел «Подписка» → «Отменить подписку»", "Подтверди отмену"],
-        "note": "Доступ сохранится до конца оплаченного периода."},
-    "kinopoisk": {"name": "Кинопоиск", "emoji": "🎬", "where": "сайт или приложение",
-        "steps": ["Открой kinopoisk.ru → профиль", "Раздел «Подписки»", "Выбери подписку → «Отменить»"],
-        "note": "Если подписка идёт через Яндекс Плюс — отменяется там же."},
-    "ivi": {"name": "Иви", "emoji": "🎥", "where": "сайт или приложение",
-        "steps": ["Открой ivi.ru → войди в аккаунт", "Профиль → «Мои подписки»", "«Отменить подписку» → подтверди"],
-        "note": "Отмена действует до конца оплаченного периода."},
-    "wink": {"name": "Wink", "emoji": "📺", "where": "сайт или приложение",
-        "steps": ["Открой wink.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Если подписка через Ростелеком — отменяется в кабинете провайдера."},
-    "okko": {"name": "Okko", "emoji": "🍿", "where": "сайт или приложение",
-        "steps": ["Открой okko.tv → профиль", "Раздел «Подписки»", "«Отменить подписку» → подтверди"],
-        "note": "Если подписка через СберПрайм — отменяй в СберБанк Онлайн."},
-    "moretv": {"name": "More.tv", "emoji": "🎞️", "where": "сайт или приложение",
-        "steps": ["Открой more.tv → профиль", "Раздел «Подписка»", "«Отменить подписку» → подтверди"],
-        "note": "Проверь, не идёт ли оплата через сторонний сервис."},
-    "start": {"name": "START", "emoji": "🎭", "where": "сайт или приложение",
-        "steps": ["Открой start.ru → профиль", "«Моя подписка»", "«Отменить» → подтверди"],
-        "note": "Отмена действует до конца оплаченного периода."},
-    "premier": {"name": "PREMIER", "emoji": "🌟", "where": "сайт или приложение",
-        "steps": ["Открой premier.one → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
-    "kion": {"name": "Kion", "emoji": "🔵", "where": "сайт или приложение",
-        "steps": ["Открой kion.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Если подписка через МТС — отменяется в приложении МТС."},
-    "amediateka": {"name": "Амедиатека", "emoji": "🎪", "where": "сайт или приложение",
-        "steps": ["Открой amediateka.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Может идти через партнёра — тогда отменяй там."},
-    "viju": {"name": "Viju", "emoji": "👁️", "where": "сайт или приложение",
-        "steps": ["Открой viju.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Отмена действует до конца оплаченного периода."},
-    "megogo": {"name": "Megogo", "emoji": "🟣", "where": "сайт или приложение",
-        "steps": ["Открой megogo.net → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не пробный период."},
-    "smotrim": {"name": "Смотрим", "emoji": "📡", "where": "сайт или приложение",
-        "steps": ["Открой smotrim.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Доступ сохранится до конца оплаченного периода."},
-    "tricolor": {"name": "Триколор Кино и ТВ", "emoji": "🛰️", "where": "сайт или приложение",
-        "steps": ["Открой id.tricolor.tv → войди", "Раздел «Мои подписки»", "«Отключить» → подтверди"],
-        "note": "Оборудование остаётся у тебя, отключается только пакет."},
-    "netflix": {"name": "Netflix", "emoji": "🍎", "where": "только сайт",
-        "steps": ["Открой netflix.com/account", "Раздел «Membership»", "«Cancel Membership» → подтверди"],
-        "note": "В РФ работает только с зарубежной картой или через посредника."},
-    "spotify": {"name": "Spotify", "emoji": "🎧", "where": "только сайт",
-        "steps": ["Открой account.spotify.com в браузере", "Раздел «План» → «Изменить план»", "Прокрути вниз → «Отменить Premium»"],
-        "note": "В приложении отменить нельзя, только через сайт."},
-    "vk": {"name": "VK Музыка", "emoji": "🎵", "where": "сайт или приложение",
-        "steps": ["Открой vk.com → «Сервисы» → VK Музыка", "Раздел «Подписка»", "«Отменить подписку» → подтверди"],
-        "note": "Если оплата через VK Pay — отменяй в разделе платежей."},
-    "zvuk": {"name": "Звук", "emoji": "🔊", "where": "сайт или приложение",
-        "steps": ["Открой zvuk.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Может идти через СберПрайм — тогда отменяй в СберБанк Онлайн."},
-    "mtsmusic": {"name": "МТС Музыка", "emoji": "🎶", "where": "сайт или приложение",
-        "steps": ["Открой music.mts.ru → профиль", "Раздел «Подписка»", "«Отключить» → подтверди"],
-        "note": "Часто входит в тариф МТС — проверь, не отключится ли вместе с ним."},
-    "ytpremium": {"name": "YouTube Premium", "emoji": "▶️", "where": "только сайт",
-        "steps": ["Открой youtube.com/paid_memberships", "Найди свою подписку", "«Отменить» → подтверди"],
-        "note": "Если оформлено через Apple — отменяй в подписках Apple ID."},
-    "yandex360": {"name": "Яндекс 360", "emoji": "☁️", "where": "сайт или приложение",
-        "steps": ["Открой 360.yandex.ru → войди", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "После отмены лишние файлы станут доступны только для чтения."},
-    "cloudmail": {"name": "Облако Mail.ru", "emoji": "📦", "where": "сайт или приложение",
-        "steps": ["Открой cloud.mail.ru → профиль", "Раздел «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, что тариф не входит в подписку Mail.ru Combo."},
-    "icloud": {"name": "iCloud+", "emoji": "🍏", "where": "iPhone / iPad",
-        "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки» → iCloud+", "«Отменить подписку»"],
-        "note": "При отмене место уменьшится до 5 ГБ."},
-    "googleone": {"name": "Google One", "emoji": "🔷", "where": "сайт или приложение",
-        "steps": ["Открой one.google.com", "Раздел «Настройки»", "«Отменить подписку» → подтверди"],
-        "note": "После отмены место уменьшится до 15 ГБ."},
-    "dropbox": {"name": "Dropbox", "emoji": "🗂️", "where": "только сайт",
-        "steps": ["Открой dropbox.com/account/plan", "Нажми «Cancel plan»", "Подтверди отмену"],
-        "note": "Файлы сверх лимита останутся, но новые не загрузятся."},
-    "onedrive": {"name": "OneDrive", "emoji": "🌐", "where": "только сайт",
-        "steps": ["Открой account.microsoft.com/services", "Найди OneDrive", "«Отменить» → подтверди"],
-        "note": "Может быть частью Microsoft 365 — проверь, что отменяешь нужное."},
-    "chatgpt": {"name": "ChatGPT Plus", "emoji": "🤖", "where": "только сайт",
-        "steps": ["Открой chatgpt.com → Settings", "Раздел «Subscription»", "«Cancel plan» → подтверди"],
-        "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
-    "midjourney": {"name": "Midjourney", "emoji": "🎨", "where": "только сайт",
-        "steps": ["Открой midjourney.com/account", "Раздел «Manage Sub»", "«Cancel Plan» → подтверди"],
-        "note": "Отмена действует до конца оплаченного месяца."},
-    "notion": {"name": "Notion", "emoji": "📝", "where": "сайт или приложение",
-        "steps": ["Открой notion.so → Settings", "Раздел «Plans»", "«Downgrade» → подтверди"],
-        "note": "Данные останутся, часть блоков станет недоступна."},
-    "canva": {"name": "Canva Pro", "emoji": "🖌️", "where": "сайт или приложение",
-        "steps": ["Открой canva.com → профиль", "«Платежи и планы»", "«Отменить подписку» → подтверди"],
-        "note": "Скачанные работы остаются у тебя."},
-    "figma": {"name": "Figma", "emoji": "🧩", "where": "только сайт",
-        "steps": ["Открой figma.com → Settings", "Раздел «Plans»", "«Downgrade» → подтверди"],
-        "note": "Проекты останутся, часть функций станет платной по лимитам."},
-    "ms365": {"name": "Microsoft 365", "emoji": "🪟", "where": "только сайт",
-        "steps": ["Открой account.microsoft.com/services", "Найди Microsoft 365", "«Отменить» → подтверди"],
-        "note": "После отмены Word и Excel перейдут в режим чтения."},
-    "adobe": {"name": "Adobe Creative Cloud", "emoji": "🅰️", "where": "только сайт",
-        "steps": ["Открой account.adobe.com/plans", "Найди свой план", "«Cancel plan» → подтверди"],
-        "note": "При отмене годового плана может быть штраф за досрочное расторжение."},
-    "kaspersky": {"name": "Kaspersky", "emoji": "🛡️", "where": "сайт или приложение",
-        "steps": ["Открой my.kaspersky.com", "Раздел «Подписки»", "«Отключить автопродление»"],
-        "note": "Отключай автопродление, лицензия работает до конца срока."},
-    "perplexity": {"name": "Perplexity Pro", "emoji": "🔎", "where": "только сайт",
-        "steps": ["Открой perplexity.ai → Settings", "Раздел «Subscription»", "«Cancel» → подтверди"],
-        "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
-    "zoom": {"name": "Zoom", "emoji": "📹", "where": "только сайт",
-        "steps": ["Открой zoom.us → Profile", "Раздел «Billing»", "«Cancel Subscription» → подтверди"],
-        "note": "Бесплатный тариф останется, встречи ограничатся 40 минутами."},
-    "ozon": {"name": "Ozon Premium", "emoji": "🔵", "where": "сайт или приложение",
-        "steps": ["Открой ozon.ru → профиль", "Раздел «Ozon Premium»", "«Отключить» → подтверди"],
-        "note": "Проверь, не оплачен ли год вперёд — тогда деньги не вернут."},
-    "wb": {"name": "WB Клуб", "emoji": "🟣", "where": "сайт или приложение",
-        "steps": ["Открой wildberries.ru → профиль", "Раздел «WB Клуб»", "«Отменить подписку» → подтверди"],
-        "note": "Скидки по клубу перестанут действовать сразу."},
-    "yammarket": {"name": "Яндекс Маркет Плюс", "emoji": "🛒", "where": "сайт или приложение",
-        "steps": ["Открой market.yandex.ru → профиль", "Раздел «Плюс»", "«Отменить» → подтверди"],
-        "note": "Может быть частью общего Яндекс Плюса — тогда отменяется там."},
-    "samokat": {"name": "Самокат Прайм", "emoji": "🛴", "where": "приложение",
-        "steps": ["Открой приложение Самокат", "Профиль → «Прайм»", "«Отключить» → подтверди"],
-        "note": "Бесплатная доставка перестанет действовать сразу."},
-    "kuper": {"name": "Купер", "emoji": "🥕", "where": "приложение",
-        "steps": ["Открой приложение Купер", "Профиль → «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не уведомления."},
-    "sber": {"name": "СберПрайм", "emoji": "🟢", "where": "СберБанк Онлайн",
-        "steps": ["СберБанк Онлайн → «СберПрайм»", "Раздел «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не уведомления."},
-    "tbank": {"name": "Т-Банк Pro", "emoji": "🟡", "where": "приложение банка",
-        "steps": ["Открой приложение Т-Банка", "Профиль → «Pro»", "«Отключить» → подтверди"],
-        "note": "Кэшбэк и проценты вернутся к базовым."},
-    "alfa": {"name": "Альфа-Смарт", "emoji": "🔴", "where": "приложение банка",
-        "steps": ["Открой Альфа-Мобайл", "Раздел «Альфа-Смарт»", "«Отключить» → подтверди"],
-        "note": "Проверь, не привязана ли подписка к пакету услуг."},
-    "vtb": {"name": "ВТБ Привилегия", "emoji": "🔵", "where": "приложение банка",
-        "steps": ["Открой ВТБ Онлайн", "Раздел «Привилегия»", "«Отключить» → подтверди"],
-        "note": "Условия пакета могут требовать минимальный остаток."},
-    "gazprom": {"name": "Газпром Бонус", "emoji": "⛽", "where": "приложение",
-        "steps": ["Открой приложение «Газпром Бонус»", "Профиль → «Подписка»", "«Отключить» → подтверди"],
-        "note": "Проверь, не входит ли в зарплатный пакет."},
-    "mtspremium": {"name": "МТС Premium", "emoji": "📱", "where": "сайт или приложение",
-        "steps": ["Открой mts.ru → личный кабинет", "Раздел «Подписки»", "«Отключить» → подтверди"],
-        "note": "Часто включён в тариф — уточни, что не отключишь связь."},
-    "beeline": {"name": "Билайн Premium", "emoji": "🟡", "where": "приложение",
-        "steps": ["Открой «Мой Билайн»", "Раздел «Подписки»", "«Отключить» → подтверди"],
-        "note": "Проверь, что подписка не входит в тарифный план."},
-    "litres": {"name": "Литрес", "emoji": "📚", "where": "сайт или приложение",
-        "steps": ["Открой litres.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Купленные книги остаются у тебя навсегда."},
-    "mybook": {"name": "MyBook", "emoji": "📖", "where": "сайт или приложение",
-        "steps": ["Открой mybook.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Доступ закроется в конце оплаченного периода."},
-    "bookmate": {"name": "Bookmate", "emoji": "📕", "where": "сайт или приложение",
-        "steps": ["Открой bookmate.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
-    "storytel": {"name": "Storytel", "emoji": "🎧", "where": "сайт или приложение",
-        "steps": ["Открой storytel.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отменил подписку, а не пробный период."},
-    "psplus": {"name": "PlayStation Plus", "emoji": "🎮", "where": "на консоли",
-        "steps": ["Настройки → «Управление учётной записью»", "«Подписки»", "«Отключить автоматическое продление»"],
-        "note": "Отключай автопродление, иначе спишут за следующий период."},
-    "gamepass": {"name": "Xbox Game Pass", "emoji": "🟩", "where": "только сайт",
-        "steps": ["Открой account.microsoft.com/services", "Найди Game Pass", "«Отключить периодическое списание»"],
-        "note": "Игры перестанут запускаться после окончания срока."},
-    "vkplay": {"name": "VK Play", "emoji": "🕹️", "where": "сайт или приложение",
-        "steps": ["Открой vkplay.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Купленные игры остаются, подписка — нет."},
-    "geforce": {"name": "GeForce Now", "emoji": "🖥️", "where": "только сайт",
-        "steps": ["Открой geforce.com/account", "Раздел «Membership»", "«Cancel» → подтверди"],
-        "note": "Доступ закроется в конце оплаченного периода."},
-    "tinder": {"name": "Tinder", "emoji": "🔥", "where": "приложение",
-        "steps": ["Открой Tinder → профиль", "«Управление подпиской»", "«Отменить подписку» → подтверди"],
-        "note": "Если оплата через Apple или Google — отменяй в подписках магазина."},
-    "mamba": {"name": "Мамба", "emoji": "💬", "where": "сайт или приложение",
-        "steps": ["Открой mamba.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил подписку, а не отдельную услугу."},
-    "skyeng": {"name": "Skyeng", "emoji": "🗣️", "where": "сайт или приложение",
-        "steps": ["Открой skyeng.ru → личный кабинет", "Раздел «Оплата»", "«Отменить занятия» → подтверди"],
-        "note": "Если куплен пакет уроков — уточни условия возврата."},
-    "skillbox": {"name": "Skillbox", "emoji": "🎓", "where": "сайт или приложение",
-        "steps": ["Открой skillbox.ru → личный кабинет", "Раздел «Мои курсы»", "«Отменить подписку» → подтверди"],
-        "note": "Доступ к курсу может остаться до конца оплаченного срока."},
-    "puzzle": {"name": "Puzzle English", "emoji": "🧠", "where": "сайт или приложение",
-        "steps": ["Открой puzzle-english.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"],
-        "note": "Проверь, что отключил автопродление."},
-    "telegram": {"name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram",
-        "steps": ["Настройки → Telegram Premium", "«Отключить Premium»", "Подтверди отмену"],
-        "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
-    "3zaem": {"name": "3zaem", "emoji": "💸", "where": "сайт",
-        "steps": ["Открой 3zaem.ru → личный кабинет", "Раздел «Подписки»", "«Отменить подписку» → подтверди по SMS"],
-        "note": "Проверь через месяц, что списаний больше нет."},
-    "apple": {"name": "Apple (подписки)", "emoji": "🍎", "where": "iPhone / iPad",
-        "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки»", "Выбери подписку → «Отменить подписку»"],
-        "note": "Здесь отменяются все подписки, оплаченные через Apple ID."},
-    "google": {"name": "Google Play (подписки)", "emoji": "▶️", "where": "Android",
-        "steps": ["Play Маркет → иконка профиля", "«Платежи и подписки» → «Подписки»", "Выбери подписку → «Отменить подписку»"],
-        "note": "Здесь отменяются все подписки, оплаченные через Google Play."},
+    "yandex": {"name": "Яндекс Плюс", "emoji": "🟡", "where": "сайт или приложение", "steps": ["Открой plus.yandex.ru и войди в аккаунт", "Раздел «Подписка» → «Отменить подписку»", "Подтверди отмену"], "note": "Доступ сохранится до конца оплаченного периода."},
+    "kinopoisk": {"name": "Кинопоиск", "emoji": "🎬", "where": "сайт или приложение", "steps": ["Открой kinopoisk.ru → профиль", "Раздел «Подписки»", "Выбери подписку → «Отменить»"], "note": "Если подписка идёт через Яндекс Плюс — отменяется там же."},
+    "ivi": {"name": "Иви", "emoji": "🎥", "where": "сайт или приложение", "steps": ["Открой ivi.ru → войди в аккаунт", "Профиль → «Мои подписки»", "«Отменить подписку» → подтверди"], "note": "Отмена действует до конца оплаченного периода."},
+    "wink": {"name": "Wink", "emoji": "📺", "where": "сайт или приложение", "steps": ["Открой wink.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Если подписка через Ростелеком — отменяется в кабинете провайдера."},
+    "okko": {"name": "Okko", "emoji": "🍿", "where": "сайт или приложение", "steps": ["Открой okko.tv → профиль", "Раздел «Подписки»", "«Отменить подписку» → подтверди"], "note": "Если подписка через СберПрайм — отменяй в СберБанк Онлайн."},
+    "moretv": {"name": "More.tv", "emoji": "🎞️", "where": "сайт или приложение", "steps": ["Открой more.tv → профиль", "Раздел «Подписка»", "«Отменить подписку» → подтверди"], "note": "Проверь, не идёт ли оплата через сторонний сервис."},
+    "start": {"name": "START", "emoji": "🎭", "where": "сайт или приложение", "steps": ["Открой start.ru → профиль", "«Моя подписка»", "«Отменить» → подтверди"], "note": "Отмена действует до конца оплаченного периода."},
+    "premier": {"name": "PREMIER", "emoji": "🌟", "where": "сайт или приложение", "steps": ["Открой premier.one → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
+    "kion": {"name": "Kion", "emoji": "🔵", "where": "сайт или приложение", "steps": ["Открой kion.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Если подписка через МТС — отменяется в приложении МТС."},
+    "amediateka": {"name": "Амедиатека", "emoji": "🎪", "where": "сайт или приложение", "steps": ["Открой amediateka.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Может идти через партнёра — тогда отменяй там."},
+    "viju": {"name": "Viju", "emoji": "👁️", "where": "сайт или приложение", "steps": ["Открой viju.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Отмена действует до конца оплаченного периода."},
+    "megogo": {"name": "Megogo", "emoji": "🟣", "where": "сайт или приложение", "steps": ["Открой megogo.net → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Проверь, что отключил подписку, а не пробный период."},
+    "smotrim": {"name": "Смотрим", "emoji": "📡", "where": "сайт или приложение", "steps": ["Открой smotrim.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Доступ сохранится до конца оплаченного периода."},
+    "tricolor": {"name": "Триколор Кино и ТВ", "emoji": "🛰️", "where": "сайт или приложение", "steps": ["Открой id.tricolor.tv → войди", "Раздел «Мои подписки»", "«Отключить» → подтверди"], "note": "Оборудование остаётся у тебя, отключается только пакет."},
+    "netflix": {"name": "Netflix", "emoji": "🍎", "where": "только сайт", "steps": ["Открой netflix.com/account", "Раздел «Membership»", "«Cancel Membership» → подтверди"], "note": "В РФ работает только с зарубежной картой или через посредника."},
+    "spotify": {"name": "Spotify", "emoji": "🎧", "where": "только сайт", "steps": ["Открой account.spotify.com в браузере", "Раздел «План» → «Изменить план»", "Прокрути вниз → «Отменить Premium»"], "note": "В приложении отменить нельзя, только через сайт."},
+    "vk": {"name": "VK Музыка", "emoji": "🎵", "where": "сайт или приложение", "steps": ["Открой vk.com → «Сервисы» → VK Музыка", "Раздел «Подписка»", "«Отменить подписку» → подтверди"], "note": "Если оплата через VK Pay — отменяй в разделе платежей."},
+    "zvuk": {"name": "Звук", "emoji": "🔊", "where": "сайт или приложение", "steps": ["Открой zvuk.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Может идти через СберПрайм — тогда отменяй в СберБанк Онлайн."},
+    "mtsmusic": {"name": "МТС Музыка", "emoji": "🎶", "where": "сайт или приложение", "steps": ["Открой music.mts.ru → профиль", "Раздел «Подписка»", "«Отключить» → подтверди"], "note": "Часто входит в тариф МТС — проверь, не отключится ли вместе с ним."},
+    "ytpremium": {"name": "YouTube Premium", "emoji": "▶️", "where": "только сайт", "steps": ["Открой youtube.com/paid_memberships", "Найди свою подписку", "«Отменить» → подтверди"], "note": "Если оформлено через Apple — отменяй в подписках Apple ID."},
+    "yandex360": {"name": "Яндекс 360", "emoji": "☁️", "where": "сайт или приложение", "steps": ["Открой 360.yandex.ru → войди", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "После отмены лишние файлы станут доступны только для чтения."},
+    "cloudmail": {"name": "Облако Mail.ru", "emoji": "📦", "where": "сайт или приложение", "steps": ["Открой cloud.mail.ru → профиль", "Раздел «Подписка»", "«Отключить» → подтверди"], "note": "Проверь, что тариф не входит в подписку Mail.ru Combo."},
+    "icloud": {"name": "iCloud+", "emoji": "🍏", "where": "iPhone / iPad", "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки» → iCloud+", "«Отменить подписку»"], "note": "При отмене место уменьшится до 5 ГБ."},
+    "googleone": {"name": "Google One", "emoji": "🔷", "where": "сайт или приложение", "steps": ["Открой one.google.com", "Раздел «Настройки»", "«Отменить подписку» → подтверди"], "note": "После отмены место уменьшится до 15 ГБ."},
+    "dropbox": {"name": "Dropbox", "emoji": "🗂️", "where": "только сайт", "steps": ["Открой dropbox.com/account/plan", "Нажми «Cancel plan»", "Подтверди отмену"], "note": "Файлы сверх лимита останутся, но новые не загрузятся."},
+    "onedrive": {"name": "OneDrive", "emoji": "🌐", "where": "только сайт", "steps": ["Открой account.microsoft.com/services", "Найди OneDrive", "«Отменить» → подтверди"], "note": "Может быть частью Microsoft 365 — проверь, что отменяешь нужное."},
+    "chatgpt": {"name": "ChatGPT Plus", "emoji": "🤖", "where": "только сайт", "steps": ["Открой chatgpt.com → Settings", "Раздел «Subscription»", "«Cancel plan» → подтверди"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
+    "midjourney": {"name": "Midjourney", "emoji": "🎨", "where": "только сайт", "steps": ["Открой midjourney.com/account", "Раздел «Manage Sub»", "«Cancel Plan» → подтверди"], "note": "Отмена действует до конца оплаченного месяца."},
+    "notion": {"name": "Notion", "emoji": "📝", "where": "сайт или приложение", "steps": ["Открой notion.so → Settings", "Раздел «Plans»", "«Downgrade» → подтверди"], "note": "Данные останутся, часть блоков станет недоступна."},
+    "canva": {"name": "Canva Pro", "emoji": "🖌️", "where": "сайт или приложение", "steps": ["Открой canva.com → профиль", "«Платежи и планы»", "«Отменить подписку» → подтверди"], "note": "Скачанные работы остаются у тебя."},
+    "figma": {"name": "Figma", "emoji": "🧩", "where": "только сайт", "steps": ["Открой figma.com → Settings", "Раздел «Plans»", "«Downgrade» → подтверди"], "note": "Проекты останутся, часть функций станет платной по лимитам."},
+    "ms365": {"name": "Microsoft 365", "emoji": "🪟", "where": "только сайт", "steps": ["Открой account.microsoft.com/services", "Найди Microsoft 365", "«Отменить» → подтверди"], "note": "После отмены Word и Excel перейдут в режим чтения."},
+    "adobe": {"name": "Adobe Creative Cloud", "emoji": "🅰️", "where": "только сайт", "steps": ["Открой account.adobe.com/plans", "Найди свой план", "«Cancel plan» → подтверди"], "note": "При отмене годового плана может быть штраф за досрочное расторжение."},
+    "kaspersky": {"name": "Kaspersky", "emoji": "🛡️", "where": "сайт или приложение", "steps": ["Открой my.kaspersky.com", "Раздел «Подписки»", "«Отключить автопродление»"], "note": "Отключай автопродление, лицензия работает до конца срока."},
+    "perplexity": {"name": "Perplexity Pro", "emoji": "🔎", "where": "только сайт", "steps": ["Открой perplexity.ai → Settings", "Раздел «Subscription»", "«Cancel» → подтверди"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
+    "zoom": {"name": "Zoom", "emoji": "📹", "where": "только сайт", "steps": ["Открой zoom.us → Profile", "Раздел «Billing»", "«Cancel Subscription» → подтверди"], "note": "Бесплатный тариф останется, встречи ограничатся 40 минутами."},
+    "ozon": {"name": "Ozon Premium", "emoji": "🔵", "where": "сайт или приложение", "steps": ["Открой ozon.ru → профиль", "Раздел «Ozon Premium»", "«Отключить» → подтверди"], "note": "Проверь, не оплачен ли год вперёд — тогда деньги не вернут."},
+    "wb": {"name": "WB Клуб", "emoji": "🟣", "where": "сайт или приложение", "steps": ["Открой wildberries.ru → профиль", "Раздел «WB Клуб»", "«Отменить подписку» → подтверди"], "note": "Скидки по клубу перестанут действовать сразу."},
+    "yammarket": {"name": "Яндекс Маркет Плюс", "emoji": "🛒", "where": "сайт или приложение", "steps": ["Открой market.yandex.ru → профиль", "Раздел «Плюс»", "«Отменить» → подтверди"], "note": "Может быть частью общего Яндекс Плюса — тогда отменяется там."},
+    "samokat": {"name": "Самокат Прайм", "emoji": "🛴", "where": "приложение", "steps": ["Открой приложение Самокат", "Профиль → «Прайм»", "«Отключить» → подтверди"], "note": "Бесплатная доставка перестанет действовать сразу."},
+    "kuper": {"name": "Купер", "emoji": "🥕", "where": "приложение", "steps": ["Открой приложение Купер", "Профиль → «Подписка»", "«Отключить» → подтверди"], "note": "Проверь, что отключил подписку, а не уведомления."},
+    "sber": {"name": "СберПрайм", "emoji": "🟢", "where": "СберБанк Онлайн", "steps": ["СберБанк Онлайн → «СберПрайм»", "Раздел «Подписка»", "«Отключить» → подтверди"], "note": "Проверь, что отключил подписку, а не уведомления."},
+    "tbank": {"name": "Т-Банк Pro", "emoji": "🟡", "where": "приложение банка", "steps": ["Открой приложение Т-Банка", "Профиль → «Pro»", "«Отключить» → подтверди"], "note": "Кэшбэк и проценты вернутся к базовым."},
+    "alfa": {"name": "Альфа-Смарт", "emoji": "🔴", "where": "приложение банка", "steps": ["Открой Альфа-Мобайл", "Раздел «Альфа-Смарт»", "«Отключить» → подтверди"], "note": "Проверь, не привязана ли подписка к пакету услуг."},
+    "vtb": {"name": "ВТБ Привилегия", "emoji": "🔵", "where": "приложение банка", "steps": ["Открой ВТБ Онлайн", "Раздел «Привилегия»", "«Отключить» → подтверди"], "note": "Условия пакета могут требовать минимальный остаток."},
+    "gazprom": {"name": "Газпром Бонус", "emoji": "⛽", "where": "приложение", "steps": ["Открой приложение «Газпром Бонус»", "Профиль → «Подписка»", "«Отключить» → подтверди"], "note": "Проверь, не входит ли в зарплатный пакет."},
+    "mtspremium": {"name": "МТС Premium", "emoji": "📱", "where": "сайт или приложение", "steps": ["Открой mts.ru → личный кабинет", "Раздел «Подписки»", "«Отключить» → подтверди"], "note": "Часто включён в тариф — уточни, что не отключишь связь."},
+    "beeline": {"name": "Билайн Premium", "emoji": "🟡", "where": "приложение", "steps": ["Открой «Мой Билайн»", "Раздел «Подписки»", "«Отключить» → подтверди"], "note": "Проверь, что подписка не входит в тарифный план."},
+    "litres": {"name": "Литрес", "emoji": "📚", "where": "сайт или приложение", "steps": ["Открой litres.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Купленные книги остаются у тебя навсегда."},
+    "mybook": {"name": "MyBook", "emoji": "📖", "where": "сайт или приложение", "steps": ["Открой mybook.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Доступ закроется в конце оплаченного периода."},
+    "bookmate": {"name": "Bookmate", "emoji": "📕", "where": "сайт или приложение", "steps": ["Открой bookmate.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
+    "storytel": {"name": "Storytel", "emoji": "🎧", "where": "сайт или приложение", "steps": ["Открой storytel.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Проверь, что отменил подписку, а не пробный период."},
+    "psplus": {"name": "PlayStation Plus", "emoji": "🎮", "where": "на консоли", "steps": ["Настройки → «Управление учётной записью»", "«Подписки»", "«Отключить автоматическое продление»"], "note": "Отключай автопродление, иначе спишут за следующий период."},
+    "gamepass": {"name": "Xbox Game Pass", "emoji": "🟩", "where": "только сайт", "steps": ["Открой account.microsoft.com/services", "Найди Game Pass", "«Отключить периодическое списание»"], "note": "Игры перестанут запускаться после окончания срока."},
+    "vkplay": {"name": "VK Play", "emoji": "🕹️", "where": "сайт или приложение", "steps": ["Открой vkplay.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Купленные игры остаются, подписка — нет."},
+    "geforce": {"name": "GeForce Now", "emoji": "🖥️", "where": "только сайт", "steps": ["Открой geforce.com/account", "Раздел «Membership»", "«Cancel» → подтверди"], "note": "Доступ закроется в конце оплаченного периода."},
+    "tinder": {"name": "Tinder", "emoji": "🔥", "where": "приложение", "steps": ["Открой Tinder → профиль", "«Управление подпиской»", "«Отменить подписку» → подтверди"], "note": "Если оплата через Apple или Google — отменяй в подписках магазина."},
+    "mamba": {"name": "Мамба", "emoji": "💬", "where": "сайт или приложение", "steps": ["Открой mamba.ru → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Проверь, что отключил подписку, а не отдельную услугу."},
+    "skyeng": {"name": "Skyeng", "emoji": "🗣️", "where": "сайт или приложение", "steps": ["Открой skyeng.ru → личный кабинет", "Раздел «Оплата»", "«Отменить занятия» → подтверди"], "note": "Если куплен пакет уроков — уточни условия возврата."},
+    "skillbox": {"name": "Skillbox", "emoji": "🎓", "where": "сайт или приложение", "steps": ["Открой skillbox.ru → личный кабинет", "Раздел «Мои курсы»", "«Отменить подписку» → подтверди"], "note": "Доступ к курсу может остаться до конца оплаченного срока."},
+    "puzzle": {"name": "Puzzle English", "emoji": "🧠", "where": "сайт или приложение", "steps": ["Открой puzzle-english.com → профиль", "Раздел «Подписка»", "«Отменить» → подтверди"], "note": "Проверь, что отключил автопродление."},
+    "telegram": {"name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram", "steps": ["Настройки → Telegram Premium", "«Отключить Premium»", "Подтверди отмену"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
+    "3zaem": {"name": "3zaem", "emoji": "💸", "where": "сайт", "steps": ["Открой 3zaem.ru → личный кабинет", "Раздел «Подписки»", "«Отменить подписку» → подтверди по SMS"], "note": "Проверь через месяц, что списаний больше нет."},
+    "apple": {"name": "Apple (подписки)", "emoji": "🍎", "where": "iPhone / iPad", "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Apple ID."},
+    "google": {"name": "Google Play (подписки)", "emoji": "▶️", "where": "Android", "steps": ["Play Маркет → иконка профиля", "«Платежи и подписки» → «Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Google Play."},
 }
 
 DOMAINS = {
-    "yandex": "yandex.ru", "kinopoisk": "kinopoisk.ru", "ivi": "ivi.ru",
-    "wink": "wink.ru", "okko": "okko.tv", "moretv": "more.tv",
-    "start": "start.ru", "premier": "premier.one", "kion": "kion.ru",
-    "amediateka": "amediateka.ru", "viju": "viju.ru", "megogo": "megogo.net",
+    "yandex": "yandex.ru", "kinopoisk": "kinopoisk.ru", "ivi": "ivi.ru", "wink": "wink.ru",
+    "okko": "okko.tv", "moretv": "more.tv", "start": "start.ru", "premier": "premier.one",
+    "kion": "kion.ru", "amediateka": "amediateka.ru", "viju": "viju.ru", "megogo": "megogo.net",
     "smotrim": "smotrim.ru", "tricolor": "tricolor.tv", "netflix": "netflix.com",
-    "spotify": "spotify.com", "vk": "vk.com", "zvuk": "zvuk.com",
-    "mtsmusic": "music.mts.ru", "ytpremium": "youtube.com",
-    "yandex360": "360.yandex.ru", "cloudmail": "cloud.mail.ru",
-    "icloud": "icloud.com", "googleone": "one.google.com",
-    "dropbox": "dropbox.com", "onedrive": "onedrive.live.com",
-    "chatgpt": "chatgpt.com", "midjourney": "midjourney.com",
-    "notion": "notion.so", "canva": "canva.com", "figma": "figma.com",
-    "ms365": "microsoft.com", "adobe": "adobe.com", "kaspersky": "kaspersky.ru",
-    "perplexity": "perplexity.ai", "zoom": "zoom.us",
-    "ozon": "ozon.ru", "wb": "wildberries.ru", "yammarket": "market.yandex.ru",
-    "samokat": "samokat.ru", "kuper": "kuper.ru",
-    "sber": "sberbank.ru", "tbank": "tbank.ru", "alfa": "alfabank.ru",
-    "vtb": "vtb.ru", "gazprom": "gazprombonus.ru",
-    "mtspremium": "mts.ru", "beeline": "beeline.ru",
+    "spotify": "spotify.com", "vk": "vk.com", "zvuk": "zvuk.com", "mtsmusic": "music.mts.ru",
+    "ytpremium": "youtube.com", "yandex360": "360.yandex.ru", "cloudmail": "cloud.mail.ru",
+    "icloud": "icloud.com", "googleone": "one.google.com", "dropbox": "dropbox.com",
+    "onedrive": "onedrive.live.com", "chatgpt": "chatgpt.com", "midjourney": "midjourney.com",
+    "notion": "notion.so", "canva": "canva.com", "figma": "figma.com", "ms365": "microsoft.com",
+    "adobe": "adobe.com", "kaspersky": "kaspersky.ru", "perplexity": "perplexity.ai",
+    "zoom": "zoom.us", "ozon": "ozon.ru", "wb": "wildberries.ru",
+    "yammarket": "market.yandex.ru", "samokat": "samokat.ru", "kuper": "kuper.ru",
+    "sber": "sberbank.ru", "tbank": "tbank.ru", "alfa": "alfabank.ru", "vtb": "vtb.ru",
+    "gazprom": "gazprombonus.ru", "mtspremium": "mts.ru", "beeline": "beeline.ru",
     "litres": "litres.ru", "mybook": "mybook.ru", "bookmate": "bookmate.com",
-    "storytel": "storytel.com", "psplus": "playstation.com",
-    "gamepass": "xbox.com", "vkplay": "vkplay.ru", "geforce": "geforce.com",
-    "tinder": "tinder.com", "mamba": "mamba.ru", "skyeng": "skyeng.ru",
-    "skillbox": "skillbox.ru", "puzzle": "puzzle-english.com",
-    "telegram": "telegram.org", "3zaem": "3zaem.ru",
+    "storytel": "storytel.com", "psplus": "playstation.com", "gamepass": "xbox.com",
+    "vkplay": "vkplay.ru", "geforce": "geforce.com", "tinder": "tinder.com",
+    "mamba": "mamba.ru", "skyeng": "skyeng.ru", "skillbox": "skillbox.ru",
+    "puzzle": "puzzle-english.com", "telegram": "telegram.org", "3zaem": "3zaem.ru",
     "apple": "apple.com", "google": "play.google.com",
 }
 
 EXTRA_ALIASES = {
-    "yandex": ["яндекс плюс", "yandex plus", "yandexplus", "плюс подписка", "yandex plus"],
-    "kinopoisk": ["кинопоиск", "kinopoisk", "кинопоиск hd"],
+    "yandex": ["яндекс плюс", "yandex plus", "yandexplus", "плюс подписка"],
+    "kinopoisk": ["кинопоиск", "kinopoisk"],
     "ivi": ["иви", "ivi.ru"],
     "okko": ["окко", "okko.tv"],
     "wink": ["винк", "wink", "ростелеком тв"],
@@ -321,7 +185,6 @@ WELCOME = (
     "За 3 дня до списания напишу сюда."
 )
 
-
 # ==================== СКАНЕР ====================
 
 CUR = r"(?:₽|руб(?:\.|лей|ля)?|rub|rur|р\.)"
@@ -336,8 +199,7 @@ MONTHS = {"янв": 1, "фев": 2, "мар": 3, "апр": 4, "ма": 5, "июн
 def norm_text(s):
     s = str(s or "").lower().replace("ё", "е")
     s = s.replace("\u00a0", " ").replace("\u2009", " ").replace("\t", " ")
-    s = re.sub(r"[ ]{2,}", " ", s)
-    return s
+    return re.sub(r"[ ]{2,}", " ", s)
 
 
 def build_matchers():
@@ -435,9 +297,7 @@ def scan_text(raw):
         if not d:
             continue
         prices = rec["prices"]
-        price = 0
-        if prices:
-            price = max(set(prices), key=prices.count)
+        price = max(set(prices), key=prices.count) if prices else 0
         dates = sorted(rec["dates"])
         if dates:
             nxt = next_month(dates[-1])
@@ -446,14 +306,9 @@ def scan_text(raw):
         else:
             nxt = today + timedelta(days=30)
         out.append({
-            "key": key,
-            "name": d["name"],
-            "emoji": d["emoji"],
-            "price": price,
-            "period": "month",
-            "next": nxt.isoformat(),
-            "domain": DOMAINS.get(key, ""),
-            "hits": len(prices),
+            "key": key, "name": d["name"], "emoji": d["emoji"],
+            "price": price, "period": "month", "next": nxt.isoformat(),
+            "domain": DOMAINS.get(key, ""), "hits": len(prices),
         })
     out.sort(key=lambda x: (-x["price"], x["name"]))
     return out
@@ -507,8 +362,8 @@ def scan_reply(found):
         head += f" на <b>{total} ₽/мес</b> ({total * 12} ₽/год)"
     return head + ":\n\n" + "\n".join(lines) + "\n\nОткрой приложение → «Сканер» → добавь в «Мои»."
 
-
 # ==================== ХРАНИЛИЩЕ ====================
+
 
 def dsn_clean(url):
     if not url:
@@ -526,12 +381,8 @@ async def db_connect():
         log.warning("DATABASE_URL пустой — работаем без базы, данные будут теряться")
         return
     pool = await asyncpg.create_pool(
-        dsn=url,
-        ssl="require" if need_ssl else None,
-        min_size=1,
-        max_size=5,
-        statement_cache_size=0,
-        command_timeout=15,
+        dsn=url, ssl="require" if need_ssl else None,
+        min_size=1, max_size=5, statement_cache_size=0, command_timeout=15,
     )
     async with pool.acquire() as con:
         await con.execute(
@@ -559,9 +410,7 @@ async def load_store():
                 if isinstance(items, str):
                     items = json.loads(items)
                 store["users"][str(r["user_id"])] = {
-                    "username": r["username"] or "",
-                    "items": items or [],
-                    "updated": 0,
+                    "username": r["username"] or "", "items": items or [], "updated": 0,
                 }
             log.info("Store loaded from DB: %s users", len(store["users"]))
             return
@@ -596,10 +445,8 @@ async def persist_user(uid):
                            items    = EXCLUDED.items,
                            updated  = EXCLUDED.updated
                     """,
-                    int(uid),
-                    u.get("username", ""),
-                    json.dumps(u.get("items", []), ensure_ascii=False),
-                    int(time.time()),
+                    int(uid), u.get("username", ""),
+                    json.dumps(u.get("items", []), ensure_ascii=False), int(time.time()),
                 )
             return
         except Exception as e:
@@ -624,32 +471,26 @@ def validate_init_data(init_data: str):
     received = data.pop("hash", "")
     if not received:
         return None
-
     check_string = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
     secret = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
     calc = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(calc, received):
         return None
-
     try:
         auth_date = int(data.get("auth_date", "0"))
     except ValueError:
         return None
     if auth_date and time.time() - auth_date > 86400:
         return None
-
     try:
         user = json.loads(data.get("user", "{}"))
     except Exception:
         return None
     if not user.get("id"):
         return None
-
     return {
-        "ok": True,
-        "id": user["id"],
-        "username": user.get("username", ""),
-        "first_name": user.get("first_name", ""),
+        "ok": True, "id": user["id"],
+        "username": user.get("username", ""), "first_name": user.get("first_name", ""),
     }
 
 
@@ -697,7 +538,7 @@ def clean_items(raw):
     return out
 
 
-HTML = '''<!doctype html>
+HTML = r'''<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -706,7 +547,7 @@ HTML = '''<!doctype html>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#05060b;--text:#eef1f7;--hint:#8f98aa;--accent:#8b5cff;--accent2:#25d0e6;--line:rgba(255,255,255,.10)}
+:root{--bg:#05060b;--text:#eef1f7;--hint:#8f98aa;--accent:#8b5cff;--line:rgba(255,255,255,.10)}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:hidden}
 #bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;transform:translateZ(0)}
 #mesh{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,#7b5cff,#1fb6ff,#25d0e6,#2ee6a8,#ffd166,#ff4fa3,#a855f7,#7b5cff);opacity:.28}
@@ -735,7 +576,6 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .card{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:20px;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,box-shadow .2s}
 .card:active{transform:scale(.975)}
 .emoji{font-size:24px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
-.emoji.big{font-size:34px}
 .logo{position:relative;width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);overflow:hidden}
 .logo .emoji{font-size:21px}
 .logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:7px;background:transparent;border-radius:50%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
@@ -1018,8 +858,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="card glass" data-k="' + k + '">' +
-        logo(d) +
+      return '<button class="card glass" data-k="' + k + '">' + logo(d) +
         '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
         '<span class="chev">›</span></button>';
     }).join("");
@@ -1077,8 +916,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       state.items.push({
         id: String(Date.now()) + Math.floor(Math.random() * 1000),
         key: k, name: d.name, emoji: d.emoji || "",
-        price: price,
-        period: $("f-period").value,
+        price: price, period: $("f-period").value,
         next: $("f-date").value || addDays(30),
         status: "active", notified: "",
         trial: $("f-kind").value === "trial"
@@ -1336,11 +1174,13 @@ async def on_scan(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🔍 <b>Сканер подписок</b>\n\n"
         "Пришли скриншот выписки из банка или вставь текст из СМС — найду подписки, суммы и даты.\n\n"
         "Пример текста:\n"
-        "<code>12.12 ЯНДЕКС ПЛЮС 399,00 ₽\n"
-        "10.12 SPOTIFY 199,00 ₽</code>",
+        "<code>12.12 ЯНДЕКС ПЛЮС 399,00 ₽\n10.12 SPOTIFY 199,00 ₽</code>",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("Открыть сканер", web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION + "&tab=scan"))
+            InlineKeyboardButton(
+                "Открыть сканер",
+                web_app=WebAppInfo(url=BASE_URL + "/?v=" + APP_VERSION + "&tab=scan"),
+            )
         ]]),
     )
 
@@ -1428,8 +1268,7 @@ application = None
 async def handle_index(request):
     html = HTML.replace("__BOT__", BOT_USERNAME).replace("__VER__", APP_VERSION)
     return web.Response(
-        text=html,
-        content_type="text/html",
+        text=html, content_type="text/html",
         headers={"Cache-Control": "no-store, max-age=0"},
     )
 
@@ -1479,9 +1318,7 @@ async def handle_sync(request):
     items = clean_items(body.get("items"))
     async with store_lock:
         store["users"][str(res["id"])] = {
-            "username": res["username"],
-            "items": items,
-            "updated": int(time.time()),
+            "username": res["username"], "items": items, "updated": int(time.time()),
         }
         await persist_user(res["id"])
     log.info("Sync user id=%s items=%s", res["id"], len(items))
@@ -1620,7 +1457,8 @@ async def main():
     app.router.add_get("/", handle_index)
     app.router.add_get("/api/services", handle_services)
     app.router.add_get("/health", handle_health)
-    app.router.add_post("/api/me", handle_me) app.router.add_post("/api/scan", handle_scan)
+    app.router.add_post("/api/me", handle_me)
+    app.router.add_post("/api/scan", handle_scan)
     app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
