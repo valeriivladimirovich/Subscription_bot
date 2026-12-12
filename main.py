@@ -10,6 +10,7 @@ import calendar
 import urllib.parse
 from datetime import date, datetime
 
+import asyncpg
 from aiohttp import web
 from telegram import (
     Update, InlineKeyboardButton, InlineKeyboardMarkup,
@@ -26,7 +27,7 @@ log = logging.getLogger("bot")
 TOKEN = re.sub(r"\s+", "", os.environ.get("BOT_TOKEN", ""))
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", 8080))
-APP_VERSION = "10"
+APP_VERSION = "11"
 
 if not re.fullmatch(r"\d{8,12}:[A-Za-z0-9_-]{30,45}", TOKEN):
     log.error("BOT_TOKEN битый: длина=%s", len(TOKEN))
@@ -37,9 +38,11 @@ if not BASE_URL.startswith("https://"):
 
 log.info("TOKEN OK, length=%s", len(TOKEN))
 
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 STORE_PATH = "reminders.json"
 store = {"users": {}}
 store_lock = asyncio.Lock()
+pool = None
 
 SERVICES = {
     "yandex": {"name": "Яндекс Плюс", "emoji": "🟡", "where": "сайт или приложение",
@@ -286,21 +289,102 @@ WELCOME = (
 )
 
 
-def load_store():
+def dsn_clean(url):
+    """asyncpg не понимает sslmode и channel_binding в query — вырезаем, ssl включаем отдельно."""
+    if not url:
+        return "", False
+    need_ssl = ("sslmode=require" in url) or ("neon.tech" in url)
+    if "?" in url:
+        url = url.split("?", 1)[0]
+    return url, need_ssl
+
+
+async def db_connect():
+    global pool
+    url, need_ssl = dsn_clean(DATABASE_URL)
+    if not url:
+        log.warning("DATABASE_URL пустой — работаем без базы, данные будут теряться")
+        return
+    pool = await asyncpg.create_pool(
+        dsn=url,
+        ssl="require" if need_ssl else None,
+        min_size=1,
+        max_size=5,
+        statement_cache_size=0,
+        command_timeout=15,
+    )
+    async with pool.acquire() as con:
+        await con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS subs_users (
+                user_id  BIGINT PRIMARY KEY,
+                username TEXT,
+                items    JSONB NOT NULL DEFAULT '[]'::jsonb,
+                updated  BIGINT
+            )
+            """
+        )
+    log.info("DB connected")
+
+
+async def load_store():
     global store
+    if pool:
+        try:
+            async with pool.acquire() as con:
+                rows = await con.fetch("SELECT user_id, username, items FROM subs_users")
+            store = {"users": {}}
+            for r in rows:
+                items = r["items"]
+                if isinstance(items, str):
+                    items = json.loads(items)
+                store["users"][str(r["user_id"])] = {
+                    "username": r["username"] or "",
+                    "items": items or [],
+                    "updated": 0,
+                }
+            log.info("Store loaded from DB: %s users", len(store["users"]))
+            return
+        except Exception as e:
+            log.warning("DB load failed: %s", e)
+
     try:
         with open(STORE_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, dict) and isinstance(data.get("users"), dict):
             store = data
-            log.info("Store loaded: %s users", len(store["users"]))
+            log.info("Store loaded from file: %s users", len(store["users"]))
     except FileNotFoundError:
         pass
     except Exception as e:
         log.warning("Store load failed: %s", e)
 
 
-def save_store():
+async def persist_user(uid):
+    """Сохранить одного пользователя: в базу, при её отсутствии — в файл."""
+    u = store["users"].get(str(uid))
+    if not u:
+        return
+    if pool:
+        try:
+            async with pool.acquire() as con:
+                await con.execute(
+                    """
+                    INSERT INTO subs_users (user_id, username, items, updated)
+                    VALUES ($1, $2, $3::jsonb, $4)
+                    ON CONFLICT (user_id) DO UPDATE
+                       SET username = EXCLUDED.username,
+                           items    = EXCLUDED.items,
+                           updated  = EXCLUDED.updated
+                    """,
+                    int(uid),
+                    u.get("username", ""),
+                    json.dumps(u.get("items", []), ensure_ascii=False),
+                    int(time.time()),
+                )
+            return
+        except Exception as e:
+            log.warning("DB save failed uid=%s: %s", uid, e)
     try:
         tmp = STORE_PATH + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -1038,7 +1122,7 @@ async def handle_sync(request):
             "items": items,
             "updated": int(time.time()),
         }
-        save_store()
+        await persist_user(res["id"])
     log.info("Sync user id=%s items=%s", res["id"], len(items))
     return web.json_response({"ok": True, "items": len(items)})
 
@@ -1084,7 +1168,8 @@ async def check_reminders():
                 except Exception as e:
                     log.warning("Reminder failed uid=%s: %s", uid, e)
         if changed:
-            save_store()
+            for uid in store["users"]:
+                await persist_user(uid)
 
 
 async def reminder_loop():
@@ -1111,7 +1196,8 @@ async def handle_webhook(request):
 async def main():
     global application, BOT_USERNAME
 
-    load_store()
+    await db_connect()
+    await load_store()
 
     application = Application.builder().token(TOKEN).build()
     application.add_handler(CommandHandler("start", start))
