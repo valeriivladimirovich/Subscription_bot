@@ -657,12 +657,13 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#8b5cff,#c026d3);box-shadow:0 6px 18px rgba(124,58,237,.4)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .tiles .empty{grid-column:1/-1}
-.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:16px 6px 13px;min-height:112px;border-radius:24px;color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:transform .15s ease,box-shadow .2s;animation:pop .45s cubic-bezier(.2,.9,.25,1.1) both;background:linear-gradient(165deg,rgba(255,255,255,.15),rgba(255,255,255,.045) 60%);box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;padding:14px 6px 12px;min-height:98px;border-radius:24px;color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:transform .15s ease,box-shadow .2s;animation:pop .45s cubic-bezier(.2,.9,.25,1.1) both;background:linear-gradient(165deg,rgba(255,255,255,.15),rgba(255,255,255,.045) 60%);box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
 .tile::before{content:"";position:absolute;left:-20%;right:-20%;top:-45%;height:90%;background:radial-gradient(closest-side,rgba(168,130,255,.42),transparent);pointer-events:none}
 .tile:active{transform:scale(.94)}
-.tile .logo{width:54px;height:54px;background:#f4f1ff;border:0;box-shadow:0 8px 18px rgba(20,8,60,.55),0 0 0 3px rgba(255,255,255,.12)}
-.tile .logo img{background:#f4f1ff;padding:9px}
-.tile .logo .emoji{font-size:26px}
+.tile .logo{width:46px;height:46px;background:#f4f1ff;border:0;box-shadow:0 4px 12px rgba(20,8,60,.45)}
+.tile .logo img{background:#f4f1ff;padding:8px;image-rendering:auto}
+.tile .logo.small img{padding:12px}
+.tile .logo .emoji{font-size:23px}
 .tname{position:relative;font-size:12.5px;font-weight:600;line-height:1.2;max-width:100%;padding:0 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
 .tile:nth-child(3n+2){animation-delay:.04s}.tile:nth-child(3n){animation-delay:.08s}
@@ -867,20 +868,43 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
   function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
 
-  // Настоящий логотип показываем вместо эмодзи (не поверх). Цепочка: gstatic -> DuckDuckGo -> эмодзи.
-  window.__ic = function(img){
-    var f = img.getAttribute("data-f");
-    if (f) { img.removeAttribute("data-f"); img.src = f; } else { img.remove(); }
+  // Настоящий логотип показываем вместо эмодзи (не поверх). Источники по очереди:
+  // gstatic 256 px -> apple-touch-icon сайта -> DuckDuckGo -> эмодзи. Если пришла маленькая картинка (<64 px),
+  // пробуем найти получше, а если лучше нет, оставляем маленькую (она показывается уменьшенной).
+  function takeNext(img){
+    var rest = img.getAttribute("data-f");
+    if (!rest) return false;
+    var parts = rest.split("|"), nx = parts.shift();
+    img.setAttribute("data-f", parts.join("|"));
+    img.src = nx;
+    return true;
+  }
+  window.__il = function(img){
+    var w = img.naturalWidth || 0;
+    if (w < 64) {
+      if (!img.getAttribute("data-keep")) img.setAttribute("data-keep", img.src);
+      if (takeNext(img)) return;
+      img.parentNode.classList.add("small");
+    }
+    img.parentNode.classList.add("ok");
   };
+  window.__ie = function(img){
+    if (takeNext(img)) return;
+    var keep = img.getAttribute("data-keep");
+    if (keep && img.src !== keep) { img.src = keep; return; }
+    img.remove();
+  };
+  function attr(v){ return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); }
   function logo(d, big){
     d = d || {};
     var cls = "logo" + (big ? " big" : "");
     var em = '<span class="emoji">' + (d.emoji || "") + '</span>';
     if (!d.domain) return '<span class="' + cls + '">' + em + '</span>';
-    var a = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=https://" + d.domain;
+    var a = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https://" + d.domain;
+    var t = "https://" + d.domain + "/apple-touch-icon.png";
     var b = "https://icons.duckduckgo.com/ip3/" + d.domain + ".ico";
     return '<span class="' + cls + '">' + em +
-      '<img src="' + a + '" data-f="' + b + '" alt="" loading="lazy" onload="this.parentNode.classList.add(&quot;ok&quot;)" onerror="__ic(this)"></span>';
+      '<img src="' + attr(a) + '" data-f="' + attr(t + "|" + b) + '" alt="" loading="lazy" decoding="async" onload="__il(this)" onerror="__ie(this)"></span>';
   }
 
   function save(){
