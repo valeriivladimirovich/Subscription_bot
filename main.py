@@ -709,7 +709,7 @@ header.hero-h{padding-top:30px}
 .calrow .date{display:flex;flex-direction:column;min-width:96px}
 .calrow .date b{font-size:13px}
 .calrow .date small{font-size:11px;color:var(--hint)}
-.card2{border-radius:20px;padding:18px}
+.card2{border-radius:22px;padding:18px;margin-bottom:12px}
 .card2 b{font-size:15px}
 .muted{font-size:13px;color:var(--hint);line-height:1.5;margin:8px 0 0}
 .badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:9px;background:rgba(139,92,255,.22);color:#d9ccff;font-size:10.5px;font-weight:700;letter-spacing:.4px;vertical-align:middle}
@@ -1051,7 +1051,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="lrow" data-k="' + k + '"><b>' + esc(d.name) + '</b><small>' + esc(d.cat || "") + '</small><i>›</i></button>';
+      return '<button class="lrow" data-k="' + k + '"><b>' + esc(d.name) + '</b><small>' + (term ? esc(d.cat || "") : "") + '</small><i>›</i></button>';
     }).join("");
     bindKeys(box);
   }
