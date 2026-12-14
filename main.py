@@ -458,6 +458,10 @@ async def db_connect():
             """
         )
     log.info("DB connected")
+    try:
+        await support_init()
+    except Exception as e:
+        log.warning("support table failed: %s", e)
 
 
 async def load_store():
@@ -696,6 +700,14 @@ header.hero-h{padding-top:30px}
 .hero .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
 .hero .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#8b5cff,#d946ef)}
 .hero .near{margin-top:9px}
+.faq{border-radius:22px;margin-top:12px;overflow:hidden}
+.faq details{border-bottom:1px solid rgba(255,255,255,.08);padding:0 18px}
+.faq details:last-child{border-bottom:0}
+.faq summary{list-style:none;cursor:pointer;padding:15px 22px 15px 0;font-size:15px;font-weight:600;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:0;top:50%;transform:translateY(-50%);color:var(--hint);font-size:20px}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:0 0 15px;font-size:13.5px;line-height:1.5;color:var(--hint)}
 .empty{padding:30px 10px;color:var(--hint);font-size:14px;text-align:center;line-height:1.55}
 .totals{display:flex;gap:10px;margin-bottom:16px}
 .totals>div{flex:1;border-radius:20px;padding:16px}
@@ -1087,6 +1099,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       (d.note ? '<div class="note">' + d.note + '</div>' : "") +
       '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>' +
       '<button class="ghost" id="supbtn">Скопировать текст для поддержки</button>' +
+      '<button class="ghost" id="oldbtn">Инструкция устарела или не подошла</button>' +
       '<p class="fine">Не получается отменить? Вставь скопированный текст в чат поддержки сервиса. ' +
       'Инструкции составлены по общим правилам сервисов и могут устареть: если кнопки названы иначе, ищи в настройках «Подписка», «Оплата» или «Биллинг».</p>';
     $("usebtn").addEventListener("click", function(){ click(560); openForm(k); });
@@ -1095,6 +1108,41 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
         "Если списание уже прошло по ошибке, прошу вернуть деньги. Подтвердите, пожалуйста, отмену. Спасибо.";
       click(480);
       copyText(txt).then(function(ok){ toast(ok ? "Текст скопирован" : "Не удалось скопировать, выдели и скопируй вручную:\n\n" + txt); });
+    });
+    $("oldbtn").addEventListener("click", function(){ click(480); openSupport("outdated", d.name); });
+    showSheet();
+  }
+
+  function openSupport(kind, service){
+    var titles = { outdated: "Инструкция устарела", missing: "Нужен новый сервис", other: "Написать нам" };
+    var hints = {
+      outdated: "Что не сходится? Например: «кнопки «Отменить» нет, вместо неё «Управлять»».",
+      missing: "Напиши название сервиса и, если знаешь, как в нём отменяют подписку.",
+      other: "Вопрос, ошибка или идея — всё сюда."
+    };
+    var needName = (kind === "missing");
+    $("sheet-body").innerHTML =
+      '<div class="sheet-head"><div><b>' + titles[kind] + '</b><small>' + (service ? esc(service) : "Ответ придёт в чат с ботом") + '</small></div></div>' +
+      (needName ? '<label class="lbl">Сервис</label><input class="inp" id="s-name" maxlength="80" placeholder="Например, Кинопоиск">' : "") +
+      '<label class="lbl">' + (kind === "outdated" ? "Что не так" : "Сообщение") + '</label>' +
+      '<textarea class="inp" id="s-text" rows="4" maxlength="1000" placeholder="' + esc(hints[kind]) + '"></textarea>' +
+      '<button class="primary" id="s-send">Отправить</button>';
+    $("s-send").addEventListener("click", function(){
+      var btn = this, text = $("s-text").value.trim(), name = needName ? $("s-name").value.trim() : (service || "");
+      if (needName && !name) { toast("Напиши название сервиса"); return; }
+      if (!needName && kind === "other" && text.length < 3) { toast("Напиши пару слов"); return; }
+      if (!tg || !tg.initData) { toast("Открой приложение кнопкой в чате с ботом — иначе не смогу отправить."); return; }
+      click(560); btn.disabled = true; btn.textContent = "Отправляю…";
+      fetch("/api/support", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData, kind: kind, service: name, text: text }) })
+        .then(function(r){ return r.json(); })
+        .then(function(r){
+          if (r && r.ok) { closeSheet(); toast("Спасибо, получили"); return; }
+          btn.disabled = false; btn.textContent = "Отправить";
+          var m = { not_configured: "Поддержка временно недоступна, попробуй позже.", rate_limited: "Слишком часто. Попробуй через 10 минут.", save_failed: "Не получилось отправить, попробуй позже." };
+          toast(m[r && r.error] || "Не получилось отправить, попробуй позже.");
+        })
+        .catch(function(){ btn.disabled = false; btn.textContent = "Отправить"; toast("Нет связи. Попробуй позже."); });
     });
     showSheet();
   }
@@ -1284,6 +1332,16 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     html += '<h3>Напоминания</h3><div class="card2 glass"><b>Списания и пробные</b>' +
       '<p class="muted">За 3 дня до списания и за день до конца пробного периода — напишу в чат.</p></div>';
 
+    html += '<h3>Поддержка</h3><div class="grp glass">' +
+      '<button class="lrow" data-sup="other"><b>Написать нам</b><i>›</i></button>' +
+      '<button class="lrow" data-sup="missing"><b>Нужного сервиса нет</b><i>›</i></button></div>' +
+      '<div class="faq glass">' +
+      '<details><summary>Как отменить подписку?</summary><p>Найди сервис в каталоге и пройди шаги из шторки. Потом нажми «Отменил» в «Мои».</p></details>' +
+      '<details><summary>Приложение само отменяет подписки?</summary><p>Нет. Оно показывает шаги и напоминает о списаниях, отменять нужно самому в сервисе или банке.</p></details>' +
+      '<details><summary>Шаги не сходятся с тем, что я вижу</summary><p>Сервисы меняют меню. Открой сервис в каталоге и нажми «Инструкция устарела» — я исправлю.</p></details>' +
+      '<details><summary>Где хранятся мои подписки?</summary><p>В облаке Telegram и на устройстве. На сервере — только то, что нужно для напоминаний.</p></details>' +
+      '</div>';
+
     html += '<h3>Хранение</h3><div class="card2 glass"><b>' +
       (cloud ? "Облако Telegram" : "Это устройство") + '</b>' +
       '<p class="muted">' + (cloud
@@ -1292,6 +1350,10 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
 
     $("profile-body").innerHTML = html;
 
+    var sb = document.querySelectorAll("[data-sup]");
+    for (var q = 0; q < sb.length; q++) {
+      sb[q].addEventListener("click", function(){ click(500); openSupport(this.getAttribute("data-sup"), ""); });
+    }
     var track = $("sndtrack");
     if (track) {
       track.addEventListener("click", function(){
@@ -1600,6 +1662,140 @@ def scan_rate_ok(ip):
     return True
 
 
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "").strip()
+SUPPORT_KINDS = {"outdated": "Инструкция устарела", "missing": "Нужен новый сервис", "other": "Вопрос или идея"}
+_support_hits = {}
+_admin_fails = {}
+
+
+def support_rate_ok(uid):
+    now = time.time()
+    hits = [t for t in _support_hits.get(uid, []) if now - t < 600]
+    if len(hits) >= 5:
+        _support_hits[uid] = hits
+        return False
+    hits.append(now)
+    _support_hits[uid] = hits
+    if len(_support_hits) > 5000:
+        for k in [k for k, v in _support_hits.items() if not v or now - v[-1] >= 600]:
+            _support_hits.pop(k, None)
+    return True
+
+
+async def support_init():
+    if not pool:
+        return
+    async with pool.acquire() as con:
+        await con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS support_reports (
+                id       BIGSERIAL PRIMARY KEY,
+                created  BIGINT NOT NULL,
+                user_id  BIGINT NOT NULL,
+                username TEXT,
+                kind     TEXT NOT NULL,
+                service  TEXT,
+                body     TEXT,
+                status   TEXT NOT NULL DEFAULT 'new'
+            )
+            """
+        )
+
+
+async def handle_support(request):
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "bad_request"}, status=400)
+    user = validate_init_data(str(body.get("init_data") or ""))
+    if not user:
+        return web.json_response({"ok": False, "error": "auth"}, status=401)
+    if not pool:
+        return web.json_response({"ok": False, "error": "not_configured"})
+    if not support_rate_ok(user["id"]):
+        return web.json_response({"ok": False, "error": "rate_limited"}, status=429)
+    kind = str(body.get("kind") or "other")
+    if kind not in SUPPORT_KINDS:
+        kind = "other"
+    text = " ".join(str(body.get("text") or "").split())[:1000]
+    service = " ".join(str(body.get("service") or "").split())[:80]
+    if kind == "other" and len(text) < 3:
+        return web.json_response({"ok": False, "error": "empty"}, status=400)
+    try:
+        async with pool.acquire() as con:
+            await con.execute(
+                "INSERT INTO support_reports (created, user_id, username, kind, service, body) VALUES ($1,$2,$3,$4,$5,$6)",
+                int(time.time()), int(user["id"]), user.get("username") or "", kind, service, text,
+            )
+    except Exception as e:
+        log.warning("support save failed: %s", e)
+        return web.json_response({"ok": False, "error": "save_failed"})
+    try:
+        await application.bot.send_message(
+            chat_id=int(user["id"]),
+            text="Получили: «" + SUPPORT_KINDS[kind] + "»" + (" — " + service if service else "") +
+                 ". Спасибо! Разберёмся и поправим инструкции.",
+        )
+    except Exception as e:
+        log.info("support ack failed: %s", e)
+    return web.json_response({"ok": True})
+
+
+def admin_ok(request):
+    """Токен в заголовке Authorization: Bearer ..., сравнение за постоянное время, 10 неудач за 10 минут с IP — блок."""
+    if not ADMIN_TOKEN:
+        return False
+    ip = client_ip(request)
+    now = time.time()
+    fails = [t for t in _admin_fails.get(ip, []) if now - t < 600]
+    if len(fails) >= 10:
+        _admin_fails[ip] = fails
+        return False
+    got = request.headers.get("Authorization", "")
+    ok = got.startswith("Bearer ") and hmac.compare_digest(got[7:].strip().encode(), ADMIN_TOKEN.encode())
+    if not ok:
+        fails.append(now)
+        _admin_fails[ip] = fails
+        if len(_admin_fails) > 2000:
+            for k in [k for k, v in _admin_fails.items() if not v or now - v[-1] >= 600]:
+                _admin_fails.pop(k, None)
+    return ok
+
+
+async def handle_admin_reports(request):
+    if not admin_ok(request):
+        return web.json_response({"ok": False}, status=401)
+    if not pool:
+        return web.json_response({"ok": False, "error": "no_db"}, status=503)
+    status = request.query.get("status", "new")
+    if status not in ("new", "done", "all"):
+        status = "new"
+    q = "SELECT id, created, user_id, username, kind, service, body, status FROM support_reports"
+    args = []
+    if status != "all":
+        q += " WHERE status = $1"
+        args.append(status)
+    q += " ORDER BY id DESC LIMIT 200"
+    async with pool.acquire() as con:
+        rows = await con.fetch(q, *args)
+    return web.json_response({"ok": True, "reports": [dict(r) for r in rows]})
+
+
+async def handle_admin_resolve(request):
+    if not admin_ok(request):
+        return web.json_response({"ok": False}, status=401)
+    if not pool:
+        return web.json_response({"ok": False, "error": "no_db"}, status=503)
+    try:
+        body = await request.json()
+        ids = [int(x) for x in (body.get("ids") or [])][:500]
+    except Exception:
+        return web.json_response({"ok": False, "error": "bad_request"}, status=400)
+    async with pool.acquire() as con:
+        await con.execute("UPDATE support_reports SET status = 'done' WHERE id = ANY($1::bigint[])", ids)
+    return web.json_response({"ok": True, "done": len(ids)})
+
+
 async def handle_scan(request):
     if not scan_rate_ok(client_ip(request)):
         return web.json_response({"found": [], "error": "rate_limited"}, status=429)
@@ -1765,6 +1961,9 @@ async def main():
     app.router.add_get("/health", handle_health)
     app.router.add_post("/api/me", handle_me)
     app.router.add_post("/api/scan", handle_scan)
+    app.router.add_post("/api/support", handle_support)
+    app.router.add_get("/api/admin/reports", handle_admin_reports)
+    app.router.add_post("/api/admin/reports/done", handle_admin_resolve)
     app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
