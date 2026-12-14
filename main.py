@@ -111,6 +111,24 @@ SERVICES = {
     "telegram": {"name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram", "steps": ["Настройки → Telegram Premium", "«Отключить Premium»", "Подтверди отмену"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
     "3zaem": {"name": "3zaem", "emoji": "💸", "where": "сайт", "steps": ["Открой 3zaem.ru → личный кабинет", "Раздел «Подписки»", "«Отменить подписку» → подтверди по SMS"], "note": "Проверь через месяц, что списаний больше нет."},
     "apple": {"name": "Apple (подписки)", "emoji": "🍎", "where": "iPhone / iPad", "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Apple ID."},
+    "nordvpn": {"name": "NordVPN", "emoji": "🔐", "where": "только сайт", "steps": ["Открой my.nordaccount.com и войди", "Раздел «Billing» → «Subscriptions»", "Отключи автопродление («Cancel auto-renewal»)"], "note": "Доступ остаётся до конца оплаченного срока. Если оплата через Apple или Google, отменяй там."},
+    "expressvpn": {"name": "ExpressVPN", "emoji": "🔐", "where": "только сайт", "steps": ["Открой expressvpn.com и войди в аккаунт", "Раздел «Подписка» («Subscriptions»)", "Отключи автопродление и подтверди"], "note": "Доступ остаётся до конца оплаченного срока."},
+    "surfshark": {"name": "Surfshark", "emoji": "🦈", "where": "только сайт", "steps": ["Открой my.surfshark.com и войди", "Раздел «Подписка» («Subscription»)", "«Отменить» → подтверди"], "note": "Если оплата через магазин приложений, отменяй в подписках Apple ID или Google Play."},
+    "protonvpn": {"name": "Proton (VPN, почта)", "emoji": "🟪", "where": "только сайт", "steps": ["Открой account.proton.me и войди", "Раздел «Подписка» или «Dashboard»", "«Отменить подписку» → подтверди"], "note": "Платный тариф работает до конца оплаченного периода."},
+    "claude": {"name": "Claude Pro / Max", "emoji": "🧡", "where": "только сайт", "steps": ["Открой claude.ai → профиль → «Settings»", "Раздел «Billing»", "«Cancel plan» → подтверди"], "note": "Если оплата через Apple или Google, отменяй в их подписках."},
+    "gemini": {"name": "Google AI Pro (Gemini)", "emoji": "✨", "where": "сайт или приложение", "steps": ["Открой one.google.com", "Раздел «Настройки»", "«Отменить подписку» → подтверди"], "note": "Часто идёт в одном плане с Google One."},
+    "copilot": {"name": "GitHub Copilot", "emoji": "🐙", "where": "только сайт", "steps": ["Открой github.com/settings/billing", "Найди Copilot в подписках", "«Cancel» → подтверди"], "note": "Доступ сохранится до конца оплаченного цикла."},
+    "jetbrains": {"name": "JetBrains", "emoji": "🧰", "where": "только сайт", "steps": ["Открой account.jetbrains.com → Subscriptions", "Выбери подписку", "Отключи автопродление"], "note": "Купленная версия остаётся рабочей по правилам лицензии, уточни условия на сайте."},
+    "cursor": {"name": "Cursor", "emoji": "🖱️", "where": "только сайт", "steps": ["Открой cursor.com → Dashboard", "Раздел «Billing»", "«Manage subscription» → отменить"], "note": "Проверь дату окончания оплаченного периода."},
+    "grammarly": {"name": "Grammarly", "emoji": "✍️", "where": "только сайт", "steps": ["Открой grammarly.com/account", "Раздел «Subscription»", "«Cancel subscription» → подтверди"], "note": "Бесплатная версия останется."},
+    "linkedin": {"name": "LinkedIn Premium", "emoji": "💼", "where": "сайт или приложение", "steps": ["Открой linkedin.com → «Я» → «Premium»", "«Управление подпиской»", "«Отменить подписку» → подтверди"], "note": "Если оплата через Apple или Google, отменяй там."},
+    "duolingo": {"name": "Duolingo Super", "emoji": "🦉", "where": "сайт или магазин приложений", "steps": ["Открой duolingo.com → настройки → «Super»", "«Управление подпиской»", "Отключи продление"], "note": "Если оплата через Apple или Google, отменяй в магазине приложений."},
+    "coursera": {"name": "Coursera", "emoji": "🎓", "where": "только сайт", "steps": ["Открой coursera.org → профиль → «Settings»", "Раздел «Subscriptions»", "«Cancel subscription» → подтверди"], "note": "Проверь, что отменил подписку, а не отдельный курс."},
+    "primevideo": {"name": "Amazon Prime", "emoji": "📦", "where": "только сайт", "steps": ["Открой amazon.com → «Account»", "Раздел «Prime»", "«End membership» → подтверди"], "note": "Возврат возможен, если подписка почти не использовалась (правила Amazon)."},
+    "twitch": {"name": "Twitch", "emoji": "🟣", "where": "только сайт", "steps": ["Открой twitch.tv → профиль → «Subscriptions»", "Выбери канал", "«Не продлевать» → подтверди"], "note": "Подписка действует до конца оплаченного периода."},
+    "patreon": {"name": "Patreon", "emoji": "🎗️", "where": "сайт или приложение", "steps": ["Открой patreon.com → «Memberships»", "Выбери автора → «Edit»", "«Cancel membership» → подтверди"], "note": "Доступ к постам сохранится до конца оплаченного месяца."},
+    "boosty": {"name": "Boosty", "emoji": "🚀", "where": "сайт или приложение", "steps": ["Открой boosty.to → профиль", "Раздел «Подписки»", "Выбери автора → отключи подписку"], "note": "Проверь, что отключено продление."},
+    "discord": {"name": "Discord Nitro", "emoji": "💬", "where": "сайт или приложение", "steps": ["Открой Discord → «Настройки пользователя»", "Раздел «Подписки»", "«Отменить Nitro» → подтверди"], "note": "Если оплата через Apple или Google, отменяй в их подписках."},
     "google": {"name": "Google Play (подписки)", "emoji": "▶️", "where": "Android", "steps": ["Play Маркет → иконка профиля", "«Платежи и подписки» → «Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Google Play."},
 }
 
@@ -135,6 +153,12 @@ DOMAINS = {
     "mamba": "mamba.ru", "skyeng": "skyeng.ru", "skillbox": "skillbox.ru",
     "puzzle": "puzzle-english.com", "telegram": "telegram.org", "3zaem": "3zaem.ru",
     "apple": "apple.com", "google": "play.google.com",
+    "nordvpn": "nordvpn.com", "expressvpn": "expressvpn.com", "surfshark": "surfshark.com",
+    "protonvpn": "proton.me", "claude": "claude.ai", "gemini": "gemini.google.com",
+    "copilot": "github.com", "jetbrains": "jetbrains.com", "cursor": "cursor.com",
+    "grammarly": "grammarly.com", "linkedin": "linkedin.com", "duolingo": "duolingo.com",
+    "coursera": "coursera.org", "primevideo": "primevideo.com", "twitch": "twitch.tv",
+    "patreon": "patreon.com", "boosty": "boosty.to", "discord": "discord.com",
 }
 
 EXTRA_ALIASES = {
@@ -168,7 +192,37 @@ EXTRA_ALIASES = {
     "geforce": ["geforce now", "geforcenow"],
     "skyeng": ["skyeng", "скайенг"],
     "puzzle": ["puzzle english", "пазл инглиш"],
+    "nordvpn": ["nord vpn", "nordsec"],
+    "claude": ["anthropic", "claude.ai"],
+    "copilot": ["github copilot"],
+    "primevideo": ["amazon prime", "prime video"],
+    "discord": ["discord nitro"],
+    "boosty": ["бусти"],
+    "duolingo": ["дуолинго"],
+    "protonvpn": ["proton"],
 }
+
+
+CATS = {}
+for _cat, _keys in {
+    "Видео": "yandex kinopoisk ivi wink okko moretv start premier kion amediateka viju megogo smotrim tricolor netflix ytpremium primevideo twitch",
+    "Музыка": "spotify vk zvuk mtsmusic",
+    "Облако": "icloud googleone dropbox onedrive yandex360 cloudmail",
+    "Софт и ИИ": "chatgpt claude gemini cursor copilot jetbrains midjourney perplexity notion canva figma ms365 adobe kaspersky zoom grammarly",
+    "VPN": "nordvpn expressvpn surfshark protonvpn",
+    "Магазины": "ozon wb yammarket samokat kuper",
+    "Банки и связь": "sber tbank alfa vtb gazprom mtspremium beeline",
+    "Книги": "litres mybook bookmate storytel",
+    "Игры": "psplus gamepass vkplay geforce discord",
+    "Учёба": "skyeng skillbox puzzle duolingo coursera",
+    "Другое": "telegram tinder mamba 3zaem apple google linkedin patreon boosty",
+}.items():
+    for _k in _keys.split():
+        CATS[_k] = _cat
+
+# порядок = порядок показа в блоке «Популярные»
+POPULAR = ["yandex", "kinopoisk", "ivi", "okko", "wink", "spotify", "ytpremium", "sber", "tbank",
+           "telegram", "chatgpt", "icloud", "apple", "google", "ozon", "wb", "vk", "netflix"]
 
 
 def services_payload():
@@ -176,6 +230,8 @@ def services_payload():
     for k, d in SERVICES.items():
         item = dict(d)
         item["domain"] = DOMAINS.get(k, "")
+        item["cat"] = CATS.get(k, "Другое")
+        item["pop"] = POPULAR.index(k) + 1 if k in POPULAR else 0
         out[k] = item
     return out
 
@@ -594,6 +650,18 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .txt b{font-size:15.5px;font-weight:600;letter-spacing:-.2px}
 .txt small{font-size:12px;color:var(--hint);line-height:1.35}
 .chev{color:var(--hint);font-size:20px;opacity:.7}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--hint);border-radius:999px;padding:8px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:all .2s}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#ff6a3d,#ff3d7f);box-shadow:0 6px 18px rgba(255,80,60,.35)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tiles .empty{grid-column:1/-1}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:14px 6px 12px;min-height:98px;border-radius:20px;color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:transform .12s ease}
+.tile:active{transform:scale(.95)}
+.tname{font-size:12.5px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.ghost{width:100%;padding:13px;margin-top:10px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:600 14px inherit;cursor:pointer}
+.ghost:active{transform:scale(.98)}
+.fine{font-size:11.5px;color:var(--hint);line-height:1.45;margin:12px 2px 0}
 .empty{padding:30px 10px;color:var(--hint);font-size:14px;text-align:center;line-height:1.55}
 .totals{display:flex;gap:10px;margin-bottom:16px}
 .totals>div{flex:1;border-radius:20px;padding:16px}
@@ -661,7 +729,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
         <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
       </div>
     </header>
-    <div id="cat-list" class="list"></div>
+    <div class="chips" id="chips"></div>
+    <div id="cat-list" class="tiles"></div>
   </section>
 
   <section class="screen" id="screen-mine">
@@ -778,7 +847,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     el.textContent = "Ошибка: " + msg;
   }
   function toast(msg){
-    if (tg && tg.showAlert) { tg.showAlert(msg); } else { alert(msg); }
+    try { if (tg && tg.showAlert) { tg.showAlert(msg); return; } } catch(e){}
+    try { alert(msg); } catch(e){}
   }
 
   function pad(n){ return (n < 10 ? "0" : "") + n; }
@@ -858,12 +928,43 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     } catch(e){ renderProfile(); }
   }
 
+  var CAT_ORDER = ["Популярные", "Все", "Видео", "Музыка", "Облако", "Софт и ИИ", "VPN", "Магазины", "Банки и связь", "Книги", "Игры", "Учёба", "Другое"];
+  var curCat = "Популярные";
+
+  function renderChips(){
+    var box = $("chips");
+    if (!box) return;
+    if (box.childElementCount) {
+      var cs = box.querySelectorAll(".chip");
+      for (var j = 0; j < cs.length; j++) cs[j].classList.toggle("on", cs[j].getAttribute("data-c") === curCat);
+      return;
+    }
+    box.innerHTML = CAT_ORDER.map(function(c){
+      return '<button class="chip' + (c === curCat ? " on" : "") + '" data-c="' + c + '">' + c + '</button>';
+    }).join("");
+    var bs = box.querySelectorAll("[data-c]");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener("click", function(){
+        click(500);
+        curCat = this.getAttribute("data-c");
+        $("q").value = "";
+        renderChips(); renderCatalog();
+      });
+    }
+  }
+
   function renderCatalog(){
     var term = (($("q").value) || "").trim().toLowerCase();
     var keys = Object.keys(DATA).filter(function(k){
       var d = DATA[k];
-      return !term || (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
+      if (term) return (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
+      if (curCat === "Все") return true;
+      if (curCat === "Популярные") return d.pop > 0;
+      return d.cat === curCat;
     });
+    if (!term && curCat === "Популярные") {
+      keys.sort(function(a, b){ return DATA[a].pop - DATA[b].pop; });
+    }
     var box = $("cat-list");
     if (!keys.length) {
       box.innerHTML = '<div class="empty">' +
@@ -875,9 +976,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="card glass" data-k="' + k + '">' + logo(d) +
-        '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
-        '<span class="chev">›</span></button>';
+      return '<button class="tile glass" data-k="' + k + '">' + logo(d) +
+        '<span class="tname">' + d.name + '</span></button>';
     }).join("");
     var btns = box.querySelectorAll("[data-k]");
     for (var i = 0; i < btns.length; i++) {
@@ -886,6 +986,23 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
         openService(this.getAttribute("data-k"));
       });
     }
+  }
+
+  function copyText(t){
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(t).then(function(){ return true; }).catch(function(){ return fallbackCopy(t); });
+      }
+    } catch(e){}
+    return Promise.resolve(fallbackCopy(t));
+  }
+  function fallbackCopy(t){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok;
+    } catch(e){ return false; }
   }
 
   function showSheet(){ $("sheet").classList.add("show"); $("backdrop").classList.add("show"); }
@@ -900,8 +1017,17 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       '<div><b>' + d.name + '</b><small>' + (d.where || "") + '</small></div></div>' +
       '<ol>' + steps + '</ol>' +
       (d.note ? '<div class="note">' + d.note + '</div>' : "") +
-      '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
+      '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>' +
+      '<button class="ghost" id="supbtn">Скопировать текст для поддержки</button>' +
+      '<p class="fine">Не получается отменить? Вставь скопированный текст в чат поддержки сервиса. ' +
+      'Инструкции составлены по общим правилам сервисов и могут устареть: если кнопки названы иначе, ищи в настройках «Подписка», «Оплата» или «Биллинг».</p>';
     $("usebtn").addEventListener("click", function(){ click(560); openForm(k); });
+    $("supbtn").addEventListener("click", function(){
+      var txt = "Здравствуйте! Прошу отключить автопродление подписки «" + d.name + "» для моего аккаунта и не списывать оплату за следующий период. " +
+        "Если списание уже прошло по ошибке, прошу вернуть деньги. Подтвердите, пожалуйста, отмену. Спасибо.";
+      click(480);
+      copyText(txt).then(function(ok){ toast(ok ? "Текст скопирован" : "Не удалось скопировать, выдели и скопируй вручную:\n\n" + txt); });
+    });
     showSheet();
   }
 
@@ -1103,7 +1229,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   }
 
   function renderAll(){
-    try { renderCatalog(); } catch(e){ showErr("каталог: " + e.message); }
+    try { renderChips(); renderCatalog(); } catch(e){ showErr("каталог: " + e.message); }
     try { renderMine(); } catch(e){ showErr("мои: " + e.message); }
     try { renderCal(); } catch(e){ showErr("календарь: " + e.message); }
     try { renderProfile(); } catch(e){ showErr("профиль: " + e.message); }
