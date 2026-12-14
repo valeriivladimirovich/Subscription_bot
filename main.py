@@ -695,8 +695,12 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .track.on .knob{transform:translateX(22px)}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:7px;border-radius:30px;z-index:7;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.30);backdrop-filter:blur(28px) saturate(190%) brightness(1.08);-webkit-backdrop-filter:blur(28px) saturate(190%) brightness(1.08);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 24px rgba(255,255,255,.07)}
 .tabs::before{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));border-radius:30px 30px 60% 60%/30px 30px 24px 24px;pointer-events:none;z-index:0}
-#ind{position:absolute;top:7px;bottom:7px;left:7px;width:calc((100% - 14px) / 5);border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.38);box-shadow:0 6px 18px rgba(20,8,60,.4),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 14px rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .34s cubic-bezier(.3,.9,.2,1);z-index:1}
-.tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer;transition:color .25s}
+#ind{position:absolute;top:7px;bottom:7px;left:7px;width:calc((100% - 14px) / 5);border-radius:26px;background:radial-gradient(130% 150% at 50% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 58%,rgba(10,4,40,.14));border:1px solid rgba(255,255,255,.5);box-shadow:inset 5px 0 9px -3px rgba(80,170,255,.85),inset -5px 0 9px -3px rgba(255,90,200,.75),inset 0 4px 9px -3px rgba(130,255,225,.65),inset 0 -4px 9px -3px rgba(190,110,255,.7),0 8px 22px rgba(20,8,60,.45);backdrop-filter:blur(2px) brightness(1.3) saturate(230%);-webkit-backdrop-filter:blur(2px) brightness(1.3) saturate(230%);transition:transform .42s cubic-bezier(.3,1.35,.4,1);z-index:1;cursor:grab}
+.tabs{touch-action:none;user-select:none;-webkit-user-select:none}
+.tabs.drag #ind{transition:transform .06s linear;cursor:grabbing}
+.tab{transition:color .25s,transform .25s}
+.tab.under{color:#fff;transform:scale(1.14)}
+.tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer}
 .tab svg{width:20px;height:20px}
 .tab small{font-size:9.5px;font-weight:600;letter-spacing:.1px}
 .tab.active{color:#fff}
@@ -1275,7 +1279,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       if (tabs[i].getAttribute("data-tab") === name) { idx = i; }
     }
     var ind = $("ind");
-    if (ind) ind.style.transform = "translateX(" + (idx * 100) + "%)";
+    if (ind) ind.style.transform = "translateX(" + (idx * 100) + "%) scale(1,1)";
   }
 
   function switchTab(name){
@@ -1295,11 +1299,68 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     var tabs = document.querySelectorAll(".tab");
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener("click", function(){
+        if (window.__dragged) return;
         click(660);
         switchTab(this.getAttribute("data-tab"));
       });
     }
     moveInd("catalog");
+    initLens();
+  }
+
+  // Стеклянная «линза» на нижней панели: её можно потянуть пальцем, она отпускается на ближайшую вкладку.
+  function initLens(){
+    var bar = $("tabs"), ind = $("ind");
+    if (!bar || !ind || !window.PointerEvent) return;
+    var tabs = bar.querySelectorAll(".tab");
+    var startX = 0, pid = null, dragging = false, lastI = -1;
+    function geom(){
+      var r = bar.getBoundingClientRect(), inner = r.width - 14;
+      return { left: r.left + 7, inner: inner, w: inner / tabs.length };
+    }
+    function idxAt(x){
+      var g = geom();
+      return Math.max(0, Math.min(tabs.length - 1, Math.floor((x - g.left) / g.w)));
+    }
+    function mark(i){
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle("under", k === i);
+    }
+    function finish(e, cancel){
+      if (pid === null || e.pointerId !== pid) return;
+      pid = null;
+      if (!dragging) return;
+      dragging = false;
+      bar.classList.remove("drag");
+      var i = cancel ? -1 : idxAt(e.clientX);
+      mark(-1); lastI = -1;
+      window.__dragged = true;
+      setTimeout(function(){ window.__dragged = false; }, 400);
+      if (i >= 0) { click(660); switchTab(tabs[i].getAttribute("data-tab")); }
+      else { var cur = document.querySelector(".tab.active"); if (cur) moveInd(cur.getAttribute("data-tab")); }
+    }
+    bar.addEventListener("pointerdown", function(e){
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      pid = e.pointerId; startX = e.clientX; dragging = false;
+    });
+    bar.addEventListener("pointermove", function(e){
+      if (pid === null || e.pointerId !== pid) return;
+      if (!dragging) {
+        if (Math.abs(e.clientX - startX) < 8) return;
+        dragging = true;
+        try { bar.setPointerCapture(pid); } catch(err){}
+        bar.classList.add("drag");
+      }
+      var g = geom();
+      var x = Math.max(g.left + g.w / 2, Math.min(g.left + g.inner - g.w / 2, e.clientX));
+      ind.style.transform = "translateX(" + (x - g.left - g.w / 2) + "px) scale(1.2,1.28)";
+      var i = idxAt(e.clientX);
+      if (i !== lastI) {
+        lastI = i; mark(i);
+        try { if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } catch(err){}
+      }
+    });
+    bar.addEventListener("pointerup", function(e){ finish(e, false); });
+    bar.addEventListener("pointercancel", function(e){ finish(e, true); });
   }
 
   function loadServices(){
