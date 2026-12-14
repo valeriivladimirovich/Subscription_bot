@@ -111,6 +111,24 @@ SERVICES = {
     "telegram": {"name": "Telegram Premium", "emoji": "✈️", "where": "в Telegram", "steps": ["Настройки → Telegram Premium", "«Отключить Premium»", "Подтверди отмену"], "note": "Если оплата через Apple — отменяй в подписках Apple ID."},
     "3zaem": {"name": "3zaem", "emoji": "💸", "where": "сайт", "steps": ["Открой 3zaem.ru → личный кабинет", "Раздел «Подписки»", "«Отменить подписку» → подтверди по SMS"], "note": "Проверь через месяц, что списаний больше нет."},
     "apple": {"name": "Apple (подписки)", "emoji": "🍎", "where": "iPhone / iPad", "steps": ["Настройки → твоё имя (Apple ID)", "«Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Apple ID."},
+    "nordvpn": {"name": "NordVPN", "emoji": "🔐", "where": "только сайт", "steps": ["Открой my.nordaccount.com и войди", "Раздел «Billing» → «Subscriptions»", "Отключи автопродление («Cancel auto-renewal»)"], "note": "Доступ остаётся до конца оплаченного срока. Если оплата через Apple или Google, отменяй там."},
+    "expressvpn": {"name": "ExpressVPN", "emoji": "🔐", "where": "только сайт", "steps": ["Открой expressvpn.com и войди в аккаунт", "Раздел «Подписка» («Subscriptions»)", "Отключи автопродление и подтверди"], "note": "Доступ остаётся до конца оплаченного срока."},
+    "surfshark": {"name": "Surfshark", "emoji": "🦈", "where": "только сайт", "steps": ["Открой my.surfshark.com и войди", "Раздел «Подписка» («Subscription»)", "«Отменить» → подтверди"], "note": "Если оплата через магазин приложений, отменяй в подписках Apple ID или Google Play."},
+    "protonvpn": {"name": "Proton (VPN, почта)", "emoji": "🟪", "where": "только сайт", "steps": ["Открой account.proton.me и войди", "Раздел «Подписка» или «Dashboard»", "«Отменить подписку» → подтверди"], "note": "Платный тариф работает до конца оплаченного периода."},
+    "claude": {"name": "Claude Pro / Max", "emoji": "🧡", "where": "только сайт", "steps": ["Открой claude.ai → профиль → «Settings»", "Раздел «Billing»", "«Cancel plan» → подтверди"], "note": "Если оплата через Apple или Google, отменяй в их подписках."},
+    "gemini": {"name": "Google AI Pro (Gemini)", "emoji": "✨", "where": "сайт или приложение", "steps": ["Открой one.google.com", "Раздел «Настройки»", "«Отменить подписку» → подтверди"], "note": "Часто идёт в одном плане с Google One."},
+    "copilot": {"name": "GitHub Copilot", "emoji": "🐙", "where": "только сайт", "steps": ["Открой github.com/settings/billing", "Найди Copilot в подписках", "«Cancel» → подтверди"], "note": "Доступ сохранится до конца оплаченного цикла."},
+    "jetbrains": {"name": "JetBrains", "emoji": "🧰", "where": "только сайт", "steps": ["Открой account.jetbrains.com → Subscriptions", "Выбери подписку", "Отключи автопродление"], "note": "Купленная версия остаётся рабочей по правилам лицензии, уточни условия на сайте."},
+    "cursor": {"name": "Cursor", "emoji": "🖱️", "where": "только сайт", "steps": ["Открой cursor.com → Dashboard", "Раздел «Billing»", "«Manage subscription» → отменить"], "note": "Проверь дату окончания оплаченного периода."},
+    "grammarly": {"name": "Grammarly", "emoji": "✍️", "where": "только сайт", "steps": ["Открой grammarly.com/account", "Раздел «Subscription»", "«Cancel subscription» → подтверди"], "note": "Бесплатная версия останется."},
+    "linkedin": {"name": "LinkedIn Premium", "emoji": "💼", "where": "сайт или приложение", "steps": ["Открой linkedin.com → «Я» → «Premium»", "«Управление подпиской»", "«Отменить подписку» → подтверди"], "note": "Если оплата через Apple или Google, отменяй там."},
+    "duolingo": {"name": "Duolingo Super", "emoji": "🦉", "where": "сайт или магазин приложений", "steps": ["Открой duolingo.com → настройки → «Super»", "«Управление подпиской»", "Отключи продление"], "note": "Если оплата через Apple или Google, отменяй в магазине приложений."},
+    "coursera": {"name": "Coursera", "emoji": "🎓", "where": "только сайт", "steps": ["Открой coursera.org → профиль → «Settings»", "Раздел «Subscriptions»", "«Cancel subscription» → подтверди"], "note": "Проверь, что отменил подписку, а не отдельный курс."},
+    "primevideo": {"name": "Amazon Prime", "emoji": "📦", "where": "только сайт", "steps": ["Открой amazon.com → «Account»", "Раздел «Prime»", "«End membership» → подтверди"], "note": "Возврат возможен, если подписка почти не использовалась (правила Amazon)."},
+    "twitch": {"name": "Twitch", "emoji": "🟣", "where": "только сайт", "steps": ["Открой twitch.tv → профиль → «Subscriptions»", "Выбери канал", "«Не продлевать» → подтверди"], "note": "Подписка действует до конца оплаченного периода."},
+    "patreon": {"name": "Patreon", "emoji": "🎗️", "where": "сайт или приложение", "steps": ["Открой patreon.com → «Memberships»", "Выбери автора → «Edit»", "«Cancel membership» → подтверди"], "note": "Доступ к постам сохранится до конца оплаченного месяца."},
+    "boosty": {"name": "Boosty", "emoji": "🚀", "where": "сайт или приложение", "steps": ["Открой boosty.to → профиль", "Раздел «Подписки»", "Выбери автора → отключи подписку"], "note": "Проверь, что отключено продление."},
+    "discord": {"name": "Discord Nitro", "emoji": "💬", "where": "сайт или приложение", "steps": ["Открой Discord → «Настройки пользователя»", "Раздел «Подписки»", "«Отменить Nitro» → подтверди"], "note": "Если оплата через Apple или Google, отменяй в их подписках."},
     "google": {"name": "Google Play (подписки)", "emoji": "▶️", "where": "Android", "steps": ["Play Маркет → иконка профиля", "«Платежи и подписки» → «Подписки»", "Выбери подписку → «Отменить подписку»"], "note": "Здесь отменяются все подписки, оплаченные через Google Play."},
 }
 
@@ -135,6 +153,12 @@ DOMAINS = {
     "mamba": "mamba.ru", "skyeng": "skyeng.ru", "skillbox": "skillbox.ru",
     "puzzle": "puzzle-english.com", "telegram": "telegram.org", "3zaem": "3zaem.ru",
     "apple": "apple.com", "google": "play.google.com",
+    "nordvpn": "nordvpn.com", "expressvpn": "expressvpn.com", "surfshark": "surfshark.com",
+    "protonvpn": "proton.me", "claude": "claude.ai", "gemini": "gemini.google.com",
+    "copilot": "github.com", "jetbrains": "jetbrains.com", "cursor": "cursor.com",
+    "grammarly": "grammarly.com", "linkedin": "linkedin.com", "duolingo": "duolingo.com",
+    "coursera": "coursera.org", "primevideo": "primevideo.com", "twitch": "twitch.tv",
+    "patreon": "patreon.com", "boosty": "boosty.to", "discord": "discord.com",
 }
 
 EXTRA_ALIASES = {
@@ -168,7 +192,37 @@ EXTRA_ALIASES = {
     "geforce": ["geforce now", "geforcenow"],
     "skyeng": ["skyeng", "скайенг"],
     "puzzle": ["puzzle english", "пазл инглиш"],
+    "nordvpn": ["nord vpn", "nordsec"],
+    "claude": ["anthropic", "claude.ai"],
+    "copilot": ["github copilot"],
+    "primevideo": ["amazon prime", "prime video"],
+    "discord": ["discord nitro"],
+    "boosty": ["бусти"],
+    "duolingo": ["дуолинго"],
+    "protonvpn": ["proton"],
 }
+
+
+CATS = {}
+for _cat, _keys in {
+    "Видео": "yandex kinopoisk ivi wink okko moretv start premier kion amediateka viju megogo smotrim tricolor netflix ytpremium primevideo twitch",
+    "Музыка": "spotify vk zvuk mtsmusic",
+    "Облако": "icloud googleone dropbox onedrive yandex360 cloudmail",
+    "Софт и ИИ": "chatgpt claude gemini cursor copilot jetbrains midjourney perplexity notion canva figma ms365 adobe kaspersky zoom grammarly",
+    "VPN": "nordvpn expressvpn surfshark protonvpn",
+    "Магазины": "ozon wb yammarket samokat kuper",
+    "Банки и связь": "sber tbank alfa vtb gazprom mtspremium beeline",
+    "Книги": "litres mybook bookmate storytel",
+    "Игры": "psplus gamepass vkplay geforce discord",
+    "Учёба": "skyeng skillbox puzzle duolingo coursera",
+    "Другое": "telegram tinder mamba 3zaem apple google linkedin patreon boosty",
+}.items():
+    for _k in _keys.split():
+        CATS[_k] = _cat
+
+# порядок = порядок показа в блоке «Популярные»
+POPULAR = ["yandex", "kinopoisk", "ivi", "okko", "wink", "spotify", "ytpremium", "sber", "tbank",
+           "telegram", "chatgpt", "icloud", "apple", "google", "ozon", "wb", "vk", "netflix"]
 
 
 def services_payload():
@@ -176,6 +230,8 @@ def services_payload():
     for k, d in SERVICES.items():
         item = dict(d)
         item["domain"] = DOMAINS.get(k, "")
+        item["cat"] = CATS.get(k, "Другое")
+        item["pop"] = POPULAR.index(k) + 1 if k in POPULAR else 0
         out[k] = item
     return out
 
@@ -553,24 +609,25 @@ HTML = r'''<!doctype html>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0a0508;--text:#f6eeee;--hint:#a89a9d;--accent:#ff6a3d;--line:rgba(255,255,255,.10)}
+:root{--bg:#07050f;--text:#f1eefa;--hint:#9d98b4;--accent:#8b5cff;--line:rgba(255,255,255,.10)}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;overflow-x:hidden}
-#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;transform:translateZ(0);background:radial-gradient(1100px 700px at 12% -8%,#4a1408 0%,transparent 60%),radial-gradient(900px 700px at 100% 108%,#40081f 0%,transparent 60%),#0a0508;animation:hue 26s ease-in-out infinite alternate}
-#mesh{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,#ff5a36,#ff2d75,#ffb020,#ff7a1a,#e11d48,#f59e0b,#14b8a6,#ff5a36);opacity:.30}
-#bg .blob{position:absolute;border-radius:50%;opacity:.60;animation:drift 30s ease-in-out infinite;will-change:transform}
-#bg .blob:nth-child(2){width:78vmax;height:78vmax;left:-22%;top:-18%;background:radial-gradient(circle at 50% 50%,#ff5a36 0%,rgba(255,90,54,.5) 38%,transparent 72%)}
-#bg .blob:nth-child(3){width:66vmax;height:66vmax;right:-20%;top:-2%;background:radial-gradient(circle at 50% 50%,#ff2d75 0%,rgba(255,45,117,.5) 38%,transparent 72%);animation-duration:36s;animation-delay:-8s}
-#bg .blob:nth-child(4){width:60vmax;height:60vmax;left:-12%;bottom:-20%;background:radial-gradient(circle at 50% 50%,#ffb020 0%,rgba(255,176,32,.5) 38%,transparent 72%);animation-duration:33s;animation-delay:-16s}
-#bg .blob:nth-child(5){width:54vmax;height:54vmax;right:-10%;bottom:-14%;background:radial-gradient(circle at 50% 50%,#14b8a6 0%,rgba(20,184,166,.5) 38%,transparent 72%);animation-duration:40s;animation-delay:-22s}
-@keyframes hue{from{filter:hue-rotate(-26deg)}to{filter:hue-rotate(26deg)}}
-@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(6%,-7%,0) scale(1.12)}}
-#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(10,5,8,.20) 0%,rgba(10,5,8,.48) 42%,rgba(10,5,8,.78) 100%)}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(1100px 700px at 12% -8%,#2a1262 0%,transparent 60%),radial-gradient(900px 700px at 100% 108%,#3b0f58 0%,transparent 60%),#07050f}
+#mesh{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:conic-gradient(from 0deg at 50% 50%,#7c3aed,#a855f7,#c026d3,#6366f1,#8b5cff,#d946ef,#4c1d95,#7c3aed);opacity:.34;animation:spin 70s linear infinite;will-change:transform}
+#bg .blob{position:absolute;border-radius:50%;opacity:.62;animation:drift 30s ease-in-out infinite,pulse 9s ease-in-out infinite;will-change:transform,opacity}
+#bg .blob:nth-child(2){width:78vmax;height:78vmax;left:-22%;top:-18%;background:radial-gradient(circle at 50% 50%,#7c3aed 0%,rgba(124,58,237,.5) 38%,transparent 72%)}
+#bg .blob:nth-child(3){width:66vmax;height:66vmax;right:-20%;top:-2%;background:radial-gradient(circle at 50% 50%,#c026d3 0%,rgba(192,38,211,.5) 38%,transparent 72%);animation-duration:36s,11s;animation-delay:-8s,-3s}
+#bg .blob:nth-child(4){width:60vmax;height:60vmax;left:-12%;bottom:-20%;background:radial-gradient(circle at 50% 50%,#6366f1 0%,rgba(99,102,241,.5) 38%,transparent 72%);animation-duration:33s,8s;animation-delay:-16s,-5s}
+#bg .blob:nth-child(5){width:54vmax;height:54vmax;right:-10%;bottom:-14%;background:radial-gradient(circle at 50% 50%,#a855f7 0%,rgba(168,85,247,.5) 38%,transparent 72%);animation-duration:40s,13s;animation-delay:-22s,-7s}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.8}}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(7%,-8%,0) scale(1.15)}}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(7,5,15,.20) 0%,rgba(7,5,15,.48) 42%,rgba(7,5,15,.78) 100%)}
 .glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--line);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
 main{position:relative;z-index:2;padding-bottom:112px}
 #err{display:none;margin:10px 16px 0;padding:10px 12px;border-radius:14px;background:rgba(255,80,80,.14);border:1px solid rgba(255,120,120,.3);color:#ffc2c2;font-size:12.5px;line-height:1.4}
 header{padding:20px 18px 10px}
 .kicker{font-size:12px;letter-spacing:2.4px;text-transform:uppercase;color:var(--hint);margin-bottom:8px}
-h1{margin:0 0 6px;font-size:30px;line-height:1.1;letter-spacing:-1px;font-weight:700;background:linear-gradient(120deg,#fff 20%,#ffd0b0 55%,#ffb3c8 85%,#ffe3a8 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+h1{margin:0 0 6px;font-size:30px;line-height:1.1;letter-spacing:-1px;font-weight:700;background:linear-gradient(120deg,#fff 20%,#d9ccff 55%,#f0b8ff 85%,#b6c9ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sub{margin:0 0 16px;font-size:13.5px;color:var(--hint);line-height:1.45}
 h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-transform:uppercase;letter-spacing:1.4px}
 .screen{display:none;padding:0 16px 20px}
@@ -583,9 +640,9 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .card{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:20px;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .12s ease,box-shadow .2s}
 .card:active{transform:scale(.975)}
 .emoji{font-size:24px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
-.logo{position:relative;width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#1b1316;border:1px solid rgba(255,255,255,.09);overflow:hidden}
+.logo{position:relative;width:42px;height:42px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);overflow:hidden}
 .logo .emoji{font-size:21px}
-.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:#1b1316;border-radius:50%}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;background:transparent;border-radius:50%;filter:drop-shadow(0 0 1px rgba(255,255,255,.55)) drop-shadow(0 1px 3px rgba(0,0,0,.35))}
 .logo.ok .emoji{visibility:hidden}
 .logo.big{width:54px;height:54px}
 .logo.big .emoji{font-size:27px}
@@ -594,32 +651,82 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .txt b{font-size:15.5px;font-weight:600;letter-spacing:-.2px}
 .txt small{font-size:12px;color:var(--hint);line-height:1.35}
 .chev{color:var(--hint);font-size:20px;opacity:.7}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--hint);border-radius:999px;padding:8px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:all .2s}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#8b5cff,#c026d3);box-shadow:0 6px 18px rgba(124,58,237,.4)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.tiles .empty{grid-column:1/-1}
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;padding:11px 4px 9px;min-height:82px;border-radius:20px;color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:transform .15s ease;animation:pop .45s cubic-bezier(.2,.9,.25,1.1) both;background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 60%);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+.tile::before{content:"";position:absolute;left:-20%;right:-20%;top:-50%;height:90%;background:radial-gradient(closest-side,rgba(168,130,255,.34),transparent);pointer-events:none}
+.tile:active{transform:scale(.94)}
+.tile .logo{width:40px;height:40px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(10,4,40,.35);overflow:visible}
+.tile .logo img{background:transparent;padding:6px;image-rendering:auto;filter:drop-shadow(0 0 1px rgba(255,255,255,.6)) drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+.tile .logo.small img{padding:10px}
+.tile .logo .emoji{font-size:20px}
+.tname{position:relative;font-size:10.5px;font-weight:600;line-height:1.15;letter-spacing:-.1px;max-width:100%;padding:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+.tile:nth-child(4n+2){animation-delay:.03s}.tile:nth-child(4n+3){animation-delay:.06s}.tile:nth-child(4n){animation-delay:.09s}
+.ghost{width:100%;padding:13px;margin-top:10px;border-radius:18px;border:1px solid rgba(255,255,255,.26);background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:var(--text);font:600 14px inherit;cursor:pointer}
+.ghost:active{transform:scale(.98)}
+.fine{font-size:11.5px;color:var(--hint);line-height:1.45;margin:12px 2px 0}
+h1.big{font-size:38px;line-height:1.08;letter-spacing:-1.4px;margin:0 0 20px}
+header.hero-h{padding-top:30px}
+.sec{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--hint);font-weight:700;margin:24px 4px 10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);color:var(--text);font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.95)}
+.steps{display:flex;gap:10px;padding:16px;border-radius:26px}
+.steps div{flex:1;font-size:13px;line-height:1.35}
+.steps span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;background:rgba(139,92,255,.25);border:1px solid rgba(139,92,255,.4);color:#d9ccff;font-weight:700;font-size:12px;margin-bottom:8px}
+.grp{border-radius:26px;overflow:hidden}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:15px 18px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow:active{background:rgba(255,255,255,.07)}
+.lrow b{flex:1;font-size:16px;font-weight:600;letter-spacing:-.2px}
+.lrow small{font-size:12.5px;color:var(--hint)}
+.lrow i{font-style:normal;color:var(--hint);font-size:20px;opacity:.7}
+.lrow .txt{flex:1;min-width:0}.lrow .txt b{display:block}.lrow .txt small{display:block;margin-top:2px}
+.lrow .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.lrow .price{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.back{background:none;border:0;color:var(--hint);font:600 15px inherit;padding:14px 4px 0;cursor:pointer}
+.hero{padding:22px 20px;border-radius:28px}
+.hero small{color:var(--hint);font-size:12px;letter-spacing:.4px;display:block}
+.hero .num{font-size:44px;font-weight:700;letter-spacing:-1.8px;line-height:1.05;margin:6px 0 4px}
+.hero .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
+.hero .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#8b5cff,#d946ef)}
+.hero .near{margin-top:9px}
 .empty{padding:30px 10px;color:var(--hint);font-size:14px;text-align:center;line-height:1.55}
 .totals{display:flex;gap:10px;margin-bottom:16px}
 .totals>div{flex:1;border-radius:20px;padding:16px}
 .totals small{display:block;font-size:11.5px;color:var(--hint);margin-bottom:6px;letter-spacing:.4px}
 .totals b{font-size:22px;letter-spacing:-.7px;font-weight:700}
 .row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;margin-bottom:10px}
-.mini{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:transform .12s}
+.mini{padding:9px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.26);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:transform .12s}
 .mini:active{transform:scale(.94)}
 .calrow{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:20px;margin-bottom:10px}
-.calrow.soon{border-color:rgba(255,106,61,.55);box-shadow:0 0 0 1px rgba(255,106,61,.25),0 10px 34px rgba(200,60,30,.3)}
+.calrow.soon{border-color:rgba(139,92,255,.55);box-shadow:0 0 0 1px rgba(139,92,255,.25),0 10px 34px rgba(80,40,200,.3)}
 .calrow .date{display:flex;flex-direction:column;min-width:96px}
 .calrow .date b{font-size:13px}
 .calrow .date small{font-size:11px;color:var(--hint)}
-.card2{border-radius:20px;padding:18px}
+.card2{border-radius:22px;padding:18px;margin-bottom:12px}
 .card2 b{font-size:15px}
 .muted{font-size:13px;color:var(--hint);line-height:1.5;margin:8px 0 0}
-.badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:9px;background:rgba(255,106,61,.22);color:#ffc9a8;font-size:10.5px;font-weight:700;letter-spacing:.4px;vertical-align:middle}
+.badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:9px;background:rgba(139,92,255,.22);color:#d9ccff;font-size:10.5px;font-weight:700;letter-spacing:.4px;vertical-align:middle}
 .badge.trial{background:rgba(255,209,102,.18);color:#ffd166}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
 .track{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .25s;flex:0 0 auto}
-.track.on{background:linear-gradient(120deg,#ff6a3d,#ffb020)}
+.track.on{background:linear-gradient(120deg,#8b5cff,#c026d3)}
 .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,.9,.2,1);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .track.on .knob{transform:translateX(22px)}
-.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:8px;border-radius:26px;z-index:7}
-#ind{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px) / 5);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .34s cubic-bezier(.3,.9,.2,1);z-index:1}
-.tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer;transition:color .25s}
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:7px;border-radius:30px;z-index:7;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.30);backdrop-filter:blur(28px) saturate(190%) brightness(1.08);-webkit-backdrop-filter:blur(28px) saturate(190%) brightness(1.08);box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 0 24px rgba(255,255,255,.07)}
+.tabs::before{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));border-radius:30px 30px 60% 60%/30px 30px 24px 24px;pointer-events:none;z-index:0}
+#ind{position:absolute;top:7px;bottom:7px;left:7px;width:calc((100% - 14px) / 5);border-radius:26px;background:radial-gradient(130% 150% at 50% 0%,rgba(255,255,255,.34),rgba(255,255,255,.08) 58%,rgba(10,4,40,.14));border:1px solid rgba(255,255,255,.5);box-shadow:inset 5px 0 9px -3px rgba(80,170,255,.85),inset -5px 0 9px -3px rgba(255,90,200,.75),inset 0 4px 9px -3px rgba(130,255,225,.65),inset 0 -4px 9px -3px rgba(190,110,255,.7),0 8px 22px rgba(20,8,60,.45);backdrop-filter:blur(2px) brightness(1.3) saturate(230%);-webkit-backdrop-filter:blur(2px) brightness(1.3) saturate(230%);transition:transform .42s cubic-bezier(.3,1.35,.4,1);z-index:1;cursor:grab}
+.tabs{touch-action:none;user-select:none;-webkit-user-select:none}
+.tabs.drag #ind{transition:transform .06s linear;cursor:grabbing}
+.tab{transition:color .25s,transform .25s}
+.tab.under{color:#fff;transform:scale(1.14)}
+.tab{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;background:none;border:0;color:var(--hint);font:inherit;cursor:pointer}
 .tab svg{width:20px;height:20px}
 .tab small{font-size:9.5px;font-weight:600;letter-spacing:.1px}
 .tab.active{color:#fff}
@@ -633,13 +740,14 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .sheet-head small{font-size:12px;color:var(--hint)}
 ol{margin:0 0 16px;padding-left:0;list-style:none;counter-reset:s}
 li{counter-increment:s;margin-bottom:12px;font-size:15px;line-height:1.45;padding-left:38px;position:relative}
-li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#ffc9a8;background:rgba(255,106,61,.18);border:1px solid rgba(255,106,61,.3)}
+li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#d9ccff;background:rgba(139,92,255,.18);border:1px solid rgba(139,92,255,.3)}
 .note{font-size:12.5px;color:var(--hint);line-height:1.5;margin-bottom:18px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .lbl{display:block;font-size:12px;color:var(--hint);margin:16px 0 8px;letter-spacing:.3px}
 .inp{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;outline:none;font-family:inherit;appearance:none;resize:vertical}
-.primary{width:100%;padding:16px;margin-top:16px;border:0;border-radius:18px;background:linear-gradient(120deg,#ff6a3d,#ff3d7f 50%,#ffb020 100%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(255,80,60,.4);transition:transform .12s}
+.primary{position:relative;overflow:hidden;width:100%;padding:16px;margin-top:16px;border:1px solid rgba(255,255,255,.34);border-radius:20px;background:linear-gradient(135deg,rgba(139,92,255,.78),rgba(192,38,211,.62));backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.2px;box-shadow:0 12px 30px rgba(124,58,237,.42),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12);text-shadow:0 1px 6px rgba(40,10,90,.45);transition:transform .12s}
+.primary::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));pointer-events:none}
 .primary:active{transform:scale(.975)}
-@media (prefers-reduced-motion: reduce){#bg,#bg .blob{animation:none}}
+@media (prefers-reduced-motion: reduce){#mesh{animation:none}#bg .blob{animation:pulse 16s ease-in-out infinite}.tile{animation:none!important}}
 </style>
 </head>
 <body>
@@ -652,16 +760,27 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
 <div id="err"></div>
 <main>
   <section class="screen active" id="screen-catalog">
-    <header>
+    <header class="hero-h">
       <div class="kicker">SubOff</div>
-      <h1>Каталог</h1>
-      <p class="sub">Выбери сервис — покажу, как отписаться</p>
+      <h1 class="big">Что будем<br>отменять?</h1>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
+        <input id="q" placeholder="Яндекс, Spotify, ChatGPT…" autocomplete="off">
       </div>
     </header>
-    <div id="cat-list" class="list"></div>
+    <div id="home">
+      <div class="sec">Часто ищут</div>
+      <div class="pills" id="pop-pills"></div>
+      <div class="sec">Как это работает</div>
+      <div class="glass steps"><div><span>1</span>Находишь сервис</div><div><span>2</span>Идёшь по шагам</div><div><span>3</span>Жмёшь «Отменил»</div></div>
+      <div class="sec">Всё по темам</div>
+      <div class="pills" id="cat-pills"></div>
+    </div>
+    <div id="results" style="display:none">
+      <button class="back" id="back-home">‹ Назад</button>
+      <div class="sec" id="res-title" style="margin-top:6px"></div>
+      <div id="cat-list" class="grp glass"></div>
+    </div>
   </section>
 
   <section class="screen" id="screen-mine">
@@ -778,7 +897,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     el.textContent = "Ошибка: " + msg;
   }
   function toast(msg){
-    if (tg && tg.showAlert) { tg.showAlert(msg); } else { alert(msg); }
+    try { if (tg && tg.showAlert) { tg.showAlert(msg); return; } } catch(e){}
+    try { alert(msg); } catch(e){}
   }
 
   function pad(n){ return (n < 10 ? "0" : "") + n; }
@@ -790,20 +910,43 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   function fmt(n){ return (Number(n)||0).toLocaleString("ru-RU") + " ₽"; }
   function monthly(it){ return it.period === "year" ? Math.round(it.price / 12) : it.price; }
 
-  // Настоящий логотип показываем вместо эмодзи (не поверх). Цепочка: gstatic -> DuckDuckGo -> эмодзи.
-  window.__ic = function(img){
-    var f = img.getAttribute("data-f");
-    if (f) { img.removeAttribute("data-f"); img.src = f; } else { img.remove(); }
+  // Настоящий логотип показываем вместо эмодзи (не поверх). Источники по очереди:
+  // gstatic 256 px -> apple-touch-icon сайта -> DuckDuckGo -> эмодзи. Если пришла маленькая картинка (<64 px),
+  // пробуем найти получше, а если лучше нет, оставляем маленькую (она показывается уменьшенной).
+  function takeNext(img){
+    var rest = img.getAttribute("data-f");
+    if (!rest) return false;
+    var parts = rest.split("|"), nx = parts.shift();
+    img.setAttribute("data-f", parts.join("|"));
+    img.src = nx;
+    return true;
+  }
+  window.__il = function(img){
+    var w = img.naturalWidth || 0;
+    if (w < 64) {
+      if (!img.getAttribute("data-keep")) img.setAttribute("data-keep", img.src);
+      if (takeNext(img)) return;
+      img.parentNode.classList.add("small");
+    }
+    img.parentNode.classList.add("ok");
   };
+  window.__ie = function(img){
+    if (takeNext(img)) return;
+    var keep = img.getAttribute("data-keep");
+    if (keep && img.src !== keep) { img.src = keep; return; }
+    img.remove();
+  };
+  function attr(v){ return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;"); }
   function logo(d, big){
     d = d || {};
     var cls = "logo" + (big ? " big" : "");
     var em = '<span class="emoji">' + (d.emoji || "") + '</span>';
     if (!d.domain) return '<span class="' + cls + '">' + em + '</span>';
-    var a = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=128&url=https://" + d.domain;
+    var a = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=https://" + d.domain;
+    var t = "https://" + d.domain + "/apple-touch-icon.png";
     var b = "https://icons.duckduckgo.com/ip3/" + d.domain + ".ico";
     return '<span class="' + cls + '">' + em +
-      '<img src="' + a + '" data-f="' + b + '" alt="" loading="lazy" onload="this.parentNode.classList.add(&quot;ok&quot;)" onerror="__ic(this)"></span>';
+      '<img src="' + attr(a) + '" data-f="' + attr(t + "|" + b) + '" alt="" loading="lazy" decoding="async" onload="__il(this)" onerror="__ie(this)"></span>';
   }
 
   function save(){
@@ -858,34 +1001,76 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     } catch(e){ renderProfile(); }
   }
 
+  var CAT_ORDER = ["Видео", "Музыка", "Облако", "Софт и ИИ", "VPN", "Магазины", "Банки и связь", "Книги", "Игры", "Учёба", "Другое"];
+  var curCat = "";
+
+  function esc(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function bindKeys(box){
+    var bs = box.querySelectorAll("[data-k]");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener("click", function(){ click(700); openService(this.getAttribute("data-k")); });
+    }
+  }
+
+  function renderChips(){
+    var pp = $("pop-pills"), cp = $("cat-pills");
+    if (!pp || !cp || pp.childElementCount) return;
+    var pop = Object.keys(DATA).filter(function(k){ return DATA[k].pop > 0; })
+      .sort(function(a, b){ return DATA[a].pop - DATA[b].pop; }).slice(0, 10);
+    pp.innerHTML = pop.map(function(k){ return '<button class="pill" data-k="' + k + '">' + esc(DATA[k].name) + '</button>'; }).join("");
+    bindKeys(pp);
+    var cats = CAT_ORDER.filter(function(c){ return Object.keys(DATA).some(function(k){ return DATA[k].cat === c; }); });
+    cp.innerHTML = cats.map(function(c){ return '<button class="pill" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join("") +
+      '<button class="pill" data-c="*">Все</button>';
+    var bs = cp.querySelectorAll("[data-c]");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener("click", function(){
+        click(500); curCat = this.getAttribute("data-c"); $("q").value = ""; renderCatalog(); window.scrollTo(0, 0);
+      });
+    }
+  }
+
   function renderCatalog(){
     var term = (($("q").value) || "").trim().toLowerCase();
+    var home = $("home"), res = $("results");
+    if (!term && !curCat) { home.style.display = ""; res.style.display = "none"; return; }
+    home.style.display = "none"; res.style.display = "";
     var keys = Object.keys(DATA).filter(function(k){
       var d = DATA[k];
-      return !term || (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
+      if (term) return (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
+      if (curCat === "*") return true;
+      return d.cat === curCat;
     });
+    $("res-title").textContent = term ? "Найдено: " + keys.length : (curCat === "*" ? "Все сервисы" : curCat) + " · " + keys.length;
     var box = $("cat-list");
     if (!keys.length) {
-      box.innerHTML = '<div class="empty">' +
-        (Object.keys(DATA).length
-          ? "Не нашлось. Напиши боту — добавим инструкцию."
-          : "Сервисы не загрузились. Закрой и открой приложение заново.") +
-        "</div>";
+      box.innerHTML = '<div class="empty">' + (Object.keys(DATA).length
+        ? "Не нашлось. Напиши боту — добавим инструкцию."
+        : "Сервисы не загрузились. Закрой и открой приложение заново.") + "</div>";
       return;
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="card glass" data-k="' + k + '">' + logo(d) +
-        '<span class="txt"><b>' + d.name + '</b><small>' + (d.where || "") + '</small></span>' +
-        '<span class="chev">›</span></button>';
+      return '<button class="lrow" data-k="' + k + '"><b>' + esc(d.name) + '</b><small>' + (term ? esc(d.cat || "") : "") + '</small><i>›</i></button>';
     }).join("");
-    var btns = box.querySelectorAll("[data-k]");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener("click", function(){
-        click(700);
-        openService(this.getAttribute("data-k"));
-      });
-    }
+    bindKeys(box);
+  }
+
+  function copyText(t){
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(t).then(function(){ return true; }).catch(function(){ return fallbackCopy(t); });
+      }
+    } catch(e){}
+    return Promise.resolve(fallbackCopy(t));
+  }
+  function fallbackCopy(t){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-100px;opacity:0";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok;
+    } catch(e){ return false; }
   }
 
   function showSheet(){ $("sheet").classList.add("show"); $("backdrop").classList.add("show"); }
@@ -900,8 +1085,17 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       '<div><b>' + d.name + '</b><small>' + (d.where || "") + '</small></div></div>' +
       '<ol>' + steps + '</ol>' +
       (d.note ? '<div class="note">' + d.note + '</div>' : "") +
-      '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>';
+      '<button class="primary" id="usebtn">Я пользуюсь — добавить в «Мои»</button>' +
+      '<button class="ghost" id="supbtn">Скопировать текст для поддержки</button>' +
+      '<p class="fine">Не получается отменить? Вставь скопированный текст в чат поддержки сервиса. ' +
+      'Инструкции составлены по общим правилам сервисов и могут устареть: если кнопки названы иначе, ищи в настройках «Подписка», «Оплата» или «Биллинг».</p>';
     $("usebtn").addEventListener("click", function(){ click(560); openForm(k); });
+    $("supbtn").addEventListener("click", function(){
+      var txt = "Здравствуйте! Прошу отключить автопродление подписки «" + d.name + "» для моего аккаунта и не списывать оплату за следующий период. " +
+        "Если списание уже прошло по ошибке, прошу вернуть деньги. Подтвердите, пожалуйста, отмену. Спасибо.";
+      click(480);
+      copyText(txt).then(function(ok){ toast(ok ? "Текст скопирован" : "Не удалось скопировать, выдели и скопируй вручную:\n\n" + txt); });
+    });
     showSheet();
   }
 
@@ -948,23 +1142,30 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
     var m = 0, y = 0;
     act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
-    var html = '<div class="totals">' +
-      '<div class="glass"><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
-      '<div class="glass"><small>В год</small><b>' + fmt(y) + '</b></div></div>';
+    var COLS = ["#ff5a7a","#a855f7","#22c55e","#f59e0b","#38bdf8","#f472b6","#facc15","#34d399"];
+    function colOf(n){ var h = 0; n = String(n || ""); for (var q = 0; q < n.length; q++) h = (h * 31 + n.charCodeAt(q)) >>> 0; return COLS[h % COLS.length]; }
+    var soon = act.length ? act[0] : null;
+    var html = '<div class="glass hero"><small>УХОДИТ В МЕСЯЦ</small><div class="num">' + fmt(m) + '</div>' +
+      '<small>' + fmt(y) + ' в год · ' + act.length + ' ' + (act.length === 1 ? "подписка" : "подписок") + '</small>' +
+      (soon ? '<div class="bar"><i style="width:' + Math.max(8, Math.min(100, Math.round(100 - Math.max(0, daysLeft(soon.next)) * 100 / 31))) + '%"></i></div>' +
+        '<small class="near">Ближайшее: ' + esc(soon.name) + ', ' + (daysLeft(soon.next) <= 0 ? "сегодня" : daysLeft(soon.next) === 1 ? "завтра" : fmtDate(soon.next)) + ', ' + fmt(soon.price) + '</small>' : '') +
+      '</div>';
     if (!act.length) {
       html += '<div class="empty">Пока пусто. Открой каталог или сканер — добавь подписку, и посчитаем, сколько уходит.</div>';
+    } else {
+      html += '<div class="sec">Скоро спишут</div><div class="grp glass">';
+      act.forEach(function(i){
+        var dl = daysLeft(i.next);
+        var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : dl === 1 ? "завтра" : fmtDate(i.next));
+        var tag = i.trial ? ' <span class="badge trial">ПРОБНЫЙ</span>' : "";
+        var sub = i.trial ? "пробный до " + fmtDate(i.next) : tail + (i.period === "year" ? " · раз в год" : "");
+        html += '<div class="lrow"><span class="dot" style="background:' + colOf(i.name) + '"></span>' +
+          '<div class="txt"><b>' + esc(i.name) + tag + '</b><small>' + sub + '</small></div>' +
+          '<span class="price">' + fmt(i.price) + '</span>' +
+          '<button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
+      });
+      html += '</div>';
     }
-    act.forEach(function(i){
-      var dl = daysLeft(i.next);
-      var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-      var tag = i.trial ? ' <span class="badge trial">ПРОБНЫЙ</span>' : "";
-      var sub = i.trial
-        ? "пробный до " + fmtDate(i.next) + " · спишут " + fmt(i.price)
-        : fmt(i.price) + (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail;
-      html += '<div class="row glass"><span class="emoji">' + (i.emoji || "") + '</span>' +
-        '<div class="txt"><b>' + i.name + tag + '</b><small>' + sub +
-        '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
-    });
     $("mine-list").innerHTML = html;
     var btns = document.querySelectorAll("[data-cancel]");
     for (var i = 0; i < btns.length; i++) {
@@ -1042,7 +1243,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       var tail = i.trial ? "конец пробного" : (dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн."));
       return '<div class="calrow glass' + (soon ? " soon" : "") + '">' +
         '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
-        '<div class="txt"><b>' + (i.emoji || "") + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
+        '<div class="txt"><b>' + esc(i.name) + '</b><small>' + fmt(i.price) + '</small></div></div>';
     }).join("");
   }
 
@@ -1103,7 +1304,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   }
 
   function renderAll(){
-    try { renderCatalog(); } catch(e){ showErr("каталог: " + e.message); }
+    try { renderChips(); renderCatalog(); } catch(e){ showErr("каталог: " + e.message); }
     try { renderMine(); } catch(e){ showErr("мои: " + e.message); }
     try { renderCal(); } catch(e){ showErr("календарь: " + e.message); }
     try { renderProfile(); } catch(e){ showErr("профиль: " + e.message); }
@@ -1116,7 +1317,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       if (tabs[i].getAttribute("data-tab") === name) { idx = i; }
     }
     var ind = $("ind");
-    if (ind) ind.style.transform = "translateX(" + (idx * 100) + "%)";
+    if (ind) ind.style.transform = "translateX(" + (idx * 100) + "%) scale(1,1)";
   }
 
   function switchTab(name){
@@ -1136,11 +1337,68 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     var tabs = document.querySelectorAll(".tab");
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener("click", function(){
+        if (window.__dragged) return;
         click(660);
         switchTab(this.getAttribute("data-tab"));
       });
     }
     moveInd("catalog");
+    initLens();
+  }
+
+  // Стеклянная «линза» на нижней панели: её можно потянуть пальцем, она отпускается на ближайшую вкладку.
+  function initLens(){
+    var bar = $("tabs"), ind = $("ind");
+    if (!bar || !ind || !window.PointerEvent) return;
+    var tabs = bar.querySelectorAll(".tab");
+    var startX = 0, pid = null, dragging = false, lastI = -1;
+    function geom(){
+      var r = bar.getBoundingClientRect(), inner = r.width - 14;
+      return { left: r.left + 7, inner: inner, w: inner / tabs.length };
+    }
+    function idxAt(x){
+      var g = geom();
+      return Math.max(0, Math.min(tabs.length - 1, Math.floor((x - g.left) / g.w)));
+    }
+    function mark(i){
+      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle("under", k === i);
+    }
+    function finish(e, cancel){
+      if (pid === null || e.pointerId !== pid) return;
+      pid = null;
+      if (!dragging) return;
+      dragging = false;
+      bar.classList.remove("drag");
+      var i = cancel ? -1 : idxAt(e.clientX);
+      mark(-1); lastI = -1;
+      window.__dragged = true;
+      setTimeout(function(){ window.__dragged = false; }, 400);
+      if (i >= 0) { click(660); switchTab(tabs[i].getAttribute("data-tab")); }
+      else { var cur = document.querySelector(".tab.active"); if (cur) moveInd(cur.getAttribute("data-tab")); }
+    }
+    bar.addEventListener("pointerdown", function(e){
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      pid = e.pointerId; startX = e.clientX; dragging = false;
+    });
+    bar.addEventListener("pointermove", function(e){
+      if (pid === null || e.pointerId !== pid) return;
+      if (!dragging) {
+        if (Math.abs(e.clientX - startX) < 8) return;
+        dragging = true;
+        try { bar.setPointerCapture(pid); } catch(err){}
+        bar.classList.add("drag");
+      }
+      var g = geom();
+      var x = Math.max(g.left + g.w / 2, Math.min(g.left + g.inner - g.w / 2, e.clientX));
+      ind.style.transform = "translateX(" + (x - g.left - g.w / 2) + "px) scale(1.2,1.28)";
+      var i = idxAt(e.clientX);
+      if (i !== lastI) {
+        lastI = i; mark(i);
+        try { if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } catch(err){}
+      }
+    });
+    bar.addEventListener("pointerup", function(e){ finish(e, false); });
+    bar.addEventListener("pointercancel", function(e){ finish(e, true); });
   }
 
   function loadServices(){
@@ -1163,7 +1421,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   }
 
   $("backdrop").addEventListener("click", closeSheet);
-  $("q").addEventListener("input", function(){ try { renderCatalog(); } catch(e){} });
+  $("q").addEventListener("input", function(){ try { curCat = ""; renderCatalog(); } catch(e){} });
+  $("back-home").addEventListener("click", function(){ click(400); curCat = ""; $("q").value = ""; renderCatalog(); });
   $("scan-go").addEventListener("click", scanGo);
 
   boot();
