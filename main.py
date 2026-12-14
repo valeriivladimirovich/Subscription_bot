@@ -5,11 +5,13 @@ import time
 import hmac
 import hashlib
 import asyncio
+import html
 import logging
 import calendar
 import urllib.parse
 from datetime import date, datetime, timedelta
 
+import aiohttp
 import asyncpg
 from aiohttp import web
 from telegram import (
@@ -271,11 +273,15 @@ def next_month(d):
     return date(y, m, day)
 
 
+SCAN_MAX_LINES = 400
+SCAN_MAX_LINE_LEN = 300
+
+
 def scan_text(raw):
     text = norm_text(raw)
     found = {}
-    for line in text.split("\n"):
-        line = line.strip()
+    for line in text.split("\n")[:SCAN_MAX_LINES]:
+        line = line.strip()[:SCAN_MAX_LINE_LEN]
         if not line or len(line) < 3:
             continue
         for key, alias in MATCHERS:
@@ -1173,6 +1179,8 @@ async def on_scan(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🔍 <b>Сканер подписок</b>\n\n"
         "Пришли скриншот выписки из банка или вставь текст из СМС — найду подписки, суммы и даты.\n\n"
+        "⚠️ Скриншот для распознавания текста отправляется на внешний сервис ocr.space. "
+        "Если не хочешь передавать выписку третьим лицам, вставь текст сообщением: он обрабатывается только здесь.\n\n"
         "Пример текста:\n"
         "<code>12.12 ЯНДЕКС ПЛЮС 399,00 ₽\n10.12 SPOTIFY 199,00 ₽</code>",
         parse_mode="HTML",
@@ -1207,7 +1215,7 @@ async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
-    found = scan_text(text)
+    found = await asyncio.to_thread(scan_text, text)
     log.info("Scan photo uid=%s found=%s", update.effective_user.id, len(found))
     await msg.reply_text(scan_reply(found), parse_mode="HTML", reply_markup=welcome_kb())
 
@@ -1248,7 +1256,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if len(t) > 40 or re.search(r"\d{2,}", t):
-        found = scan_text(t)
+        found = await asyncio.to_thread(scan_text, t)
         if found:
             log.info("Scan text uid=%s found=%s", update.effective_user.id, len(found))
             await update.message.reply_text(scan_reply(found), parse_mode="HTML", reply_markup=welcome_kb())
@@ -1296,13 +1304,41 @@ async def handle_me(request):
     return web.json_response({"ok": False})
 
 
+_scan_hits = {}
+SCAN_RATE_LIMIT = 15      # запросов
+SCAN_RATE_WINDOW = 60     # за столько секунд
+
+
+def client_ip(request):
+    fwd = request.headers.get("X-Forwarded-For", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.remote or "?"
+
+
+def scan_rate_ok(ip):
+    now = time.time()
+    hits = [t for t in _scan_hits.get(ip, []) if now - t < SCAN_RATE_WINDOW]
+    if len(hits) >= SCAN_RATE_LIMIT:
+        _scan_hits[ip] = hits
+        return False
+    hits.append(now)
+    _scan_hits[ip] = hits
+    if len(_scan_hits) > 5000:
+        for k in [k for k, v in _scan_hits.items() if not v or now - v[-1] >= SCAN_RATE_WINDOW]:
+            _scan_hits.pop(k, None)
+    return True
+
+
 async def handle_scan(request):
+    if not scan_rate_ok(client_ip(request)):
+        return web.json_response({"found": [], "error": "rate_limited"}, status=429)
     try:
         body = await request.json()
     except Exception:
         return web.json_response({"found": []})
     text = str(body.get("text") or "")[:20000]
-    found = scan_text(text)
+    found = await asyncio.to_thread(scan_text, text)
     log.info("Scan api len=%s found=%s", len(text), len(found))
     return web.json_response({"found": found})
 
@@ -1351,7 +1387,7 @@ async def check_reminders():
                         continue
                     when = "сегодня" if days == 0 else "завтра"
                     text = (
-                        f"🧪 <b>Пробный период: {it.get('emoji','')} {it.get('name','')}</b>\n\n"
+                        f"🧪 <b>Пробный период: {html.escape(str(it.get('emoji','')))} {html.escape(str(it.get('name','')))}</b>\n\n"
                         f"{when} он закончится и спишут {it.get('price',0)} ₽.\n"
                         f"Дата: {d.strftime('%d.%m.%Y')}.\n\n"
                         "Не нужна — отмени сегодня, иначе продлится автоматически."
@@ -1382,7 +1418,7 @@ async def check_reminders():
                     continue
                 when = "сегодня" if days == 0 else f"через {days} дн."
                 text = (
-                    f"⏰ <b>{it.get('emoji','')} {it.get('name','')}</b>\n\n"
+                    f"⏰ <b>{html.escape(str(it.get('emoji','')))} {html.escape(str(it.get('name','')))}</b>\n\n"
                     f"{when} спишут {it.get('price',0)} ₽.\n"
                     f"Дата: {d.strftime('%d.%m.%Y')}.\n\n"
                     "Если подписка не нужна — открой приложение и отмени по инструкции."
