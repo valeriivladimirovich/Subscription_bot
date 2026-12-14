@@ -670,6 +670,32 @@ h3{margin:24px 0 10px;font-size:11.5px;color:var(--hint);font-weight:700;text-tr
 .ghost{width:100%;padding:13px;margin-top:10px;border-radius:18px;border:1px solid rgba(255,255,255,.26);background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:var(--text);font:600 14px inherit;cursor:pointer}
 .ghost:active{transform:scale(.98)}
 .fine{font-size:11.5px;color:var(--hint);line-height:1.45;margin:12px 2px 0}
+h1.big{font-size:38px;line-height:1.08;letter-spacing:-1.4px;margin:0 0 20px}
+header.hero-h{padding-top:30px}
+.sec{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--hint);font-weight:700;margin:24px 4px 10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);color:var(--text);font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.95)}
+.steps{display:flex;gap:10px;padding:16px;border-radius:26px}
+.steps div{flex:1;font-size:13px;line-height:1.35}
+.steps span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;background:rgba(139,92,255,.25);border:1px solid rgba(139,92,255,.4);color:#d9ccff;font-weight:700;font-size:12px;margin-bottom:8px}
+.grp{border-radius:26px;overflow:hidden}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;padding:15px 18px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow:active{background:rgba(255,255,255,.07)}
+.lrow b{flex:1;font-size:16px;font-weight:600;letter-spacing:-.2px}
+.lrow small{font-size:12.5px;color:var(--hint)}
+.lrow i{font-style:normal;color:var(--hint);font-size:20px;opacity:.7}
+.lrow .txt{flex:1;min-width:0}.lrow .txt b{display:block}.lrow .txt small{display:block;margin-top:2px}
+.lrow .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.lrow .price{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.back{background:none;border:0;color:var(--hint);font:600 15px inherit;padding:14px 4px 0;cursor:pointer}
+.hero{padding:22px 20px;border-radius:28px}
+.hero small{color:var(--hint);font-size:12px;letter-spacing:.4px;display:block}
+.hero .num{font-size:44px;font-weight:700;letter-spacing:-1.8px;line-height:1.05;margin:6px 0 4px}
+.hero .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
+.hero .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#8b5cff,#d946ef)}
+.hero .near{margin-top:9px}
 .empty{padding:30px 10px;color:var(--hint);font-size:14px;text-align:center;line-height:1.55}
 .totals{display:flex;gap:10px;margin-bottom:16px}
 .totals>div{flex:1;border-radius:20px;padding:16px}
@@ -734,17 +760,27 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
 <div id="err"></div>
 <main>
   <section class="screen active" id="screen-catalog">
-    <header>
+    <header class="hero-h">
       <div class="kicker">SubOff</div>
-      <h1>Каталог</h1>
-      <p class="sub">Выбери сервис — покажу, как отписаться</p>
+      <h1 class="big">Что будем<br>отменять?</h1>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" placeholder="Поиск: яндекс, apple, okko…" autocomplete="off">
+        <input id="q" placeholder="Яндекс, Spotify, ChatGPT…" autocomplete="off">
       </div>
     </header>
-    <div class="chips" id="chips"></div>
-    <div id="cat-list" class="tiles"></div>
+    <div id="home">
+      <div class="sec">Часто ищут</div>
+      <div class="pills" id="pop-pills"></div>
+      <div class="sec">Как это работает</div>
+      <div class="glass steps"><div><span>1</span>Находишь сервис</div><div><span>2</span>Идёшь по шагам</div><div><span>3</span>Жмёшь «Отменил»</div></div>
+      <div class="sec">Всё по темам</div>
+      <div class="pills" id="cat-pills"></div>
+    </div>
+    <div id="results" style="display:none">
+      <button class="back" id="back-home">‹ Назад</button>
+      <div class="sec" id="res-title" style="margin-top:6px"></div>
+      <div id="cat-list" class="grp glass"></div>
+    </div>
   </section>
 
   <section class="screen" id="screen-mine">
@@ -965,64 +1001,59 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
     } catch(e){ renderProfile(); }
   }
 
-  var CAT_ORDER = ["Популярные", "Все", "Видео", "Музыка", "Облако", "Софт и ИИ", "VPN", "Магазины", "Банки и связь", "Книги", "Игры", "Учёба", "Другое"];
-  var curCat = "Популярные";
+  var CAT_ORDER = ["Видео", "Музыка", "Облако", "Софт и ИИ", "VPN", "Магазины", "Банки и связь", "Книги", "Игры", "Учёба", "Другое"];
+  var curCat = "";
+
+  function esc(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function bindKeys(box){
+    var bs = box.querySelectorAll("[data-k]");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener("click", function(){ click(700); openService(this.getAttribute("data-k")); });
+    }
+  }
 
   function renderChips(){
-    var box = $("chips");
-    if (!box) return;
-    if (box.childElementCount) {
-      var cs = box.querySelectorAll(".chip");
-      for (var j = 0; j < cs.length; j++) cs[j].classList.toggle("on", cs[j].getAttribute("data-c") === curCat);
-      return;
-    }
-    box.innerHTML = CAT_ORDER.map(function(c){
-      return '<button class="chip' + (c === curCat ? " on" : "") + '" data-c="' + c + '">' + c + '</button>';
-    }).join("");
-    var bs = box.querySelectorAll("[data-c]");
+    var pp = $("pop-pills"), cp = $("cat-pills");
+    if (!pp || !cp || pp.childElementCount) return;
+    var pop = Object.keys(DATA).filter(function(k){ return DATA[k].pop > 0; })
+      .sort(function(a, b){ return DATA[a].pop - DATA[b].pop; }).slice(0, 10);
+    pp.innerHTML = pop.map(function(k){ return '<button class="pill" data-k="' + k + '">' + esc(DATA[k].name) + '</button>'; }).join("");
+    bindKeys(pp);
+    var cats = CAT_ORDER.filter(function(c){ return Object.keys(DATA).some(function(k){ return DATA[k].cat === c; }); });
+    cp.innerHTML = cats.map(function(c){ return '<button class="pill" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join("") +
+      '<button class="pill" data-c="*">Все</button>';
+    var bs = cp.querySelectorAll("[data-c]");
     for (var i = 0; i < bs.length; i++) {
       bs[i].addEventListener("click", function(){
-        click(500);
-        curCat = this.getAttribute("data-c");
-        $("q").value = "";
-        renderChips(); renderCatalog();
+        click(500); curCat = this.getAttribute("data-c"); $("q").value = ""; renderCatalog(); window.scrollTo(0, 0);
       });
     }
   }
 
   function renderCatalog(){
     var term = (($("q").value) || "").trim().toLowerCase();
+    var home = $("home"), res = $("results");
+    if (!term && !curCat) { home.style.display = ""; res.style.display = "none"; return; }
+    home.style.display = "none"; res.style.display = "";
     var keys = Object.keys(DATA).filter(function(k){
       var d = DATA[k];
       if (term) return (d.name || "").toLowerCase().indexOf(term) >= 0 || k.indexOf(term) >= 0;
-      if (curCat === "Все") return true;
-      if (curCat === "Популярные") return d.pop > 0;
+      if (curCat === "*") return true;
       return d.cat === curCat;
     });
-    if (!term && curCat === "Популярные") {
-      keys.sort(function(a, b){ return DATA[a].pop - DATA[b].pop; });
-    }
+    $("res-title").textContent = term ? "Найдено: " + keys.length : (curCat === "*" ? "Все сервисы" : curCat) + " · " + keys.length;
     var box = $("cat-list");
     if (!keys.length) {
-      box.innerHTML = '<div class="empty">' +
-        (Object.keys(DATA).length
-          ? "Не нашлось. Напиши боту — добавим инструкцию."
-          : "Сервисы не загрузились. Закрой и открой приложение заново.") +
-        "</div>";
+      box.innerHTML = '<div class="empty">' + (Object.keys(DATA).length
+        ? "Не нашлось. Напиши боту — добавим инструкцию."
+        : "Сервисы не загрузились. Закрой и открой приложение заново.") + "</div>";
       return;
     }
     box.innerHTML = keys.map(function(k){
       var d = DATA[k];
-      return '<button class="tile glass" data-k="' + k + '">' + logo(d) +
-        '<span class="tname">' + d.name + '</span></button>';
+      return '<button class="lrow" data-k="' + k + '"><b>' + esc(d.name) + '</b><small>' + esc(d.cat || "") + '</small><i>›</i></button>';
     }).join("");
-    var btns = box.querySelectorAll("[data-k]");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener("click", function(){
-        click(700);
-        openService(this.getAttribute("data-k"));
-      });
-    }
+    bindKeys(box);
   }
 
   function copyText(t){
@@ -1111,23 +1142,30 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       .sort(function(a,b){ return String(a.next).localeCompare(String(b.next)); });
     var m = 0, y = 0;
     act.forEach(function(i){ m += monthly(i); y += (i.period === "year" ? i.price : i.price * 12); });
-    var html = '<div class="totals">' +
-      '<div class="glass"><small>В месяц</small><b>' + fmt(m) + '</b></div>' +
-      '<div class="glass"><small>В год</small><b>' + fmt(y) + '</b></div></div>';
+    var COLS = ["#ff5a7a","#a855f7","#22c55e","#f59e0b","#38bdf8","#f472b6","#facc15","#34d399"];
+    function colOf(n){ var h = 0; n = String(n || ""); for (var q = 0; q < n.length; q++) h = (h * 31 + n.charCodeAt(q)) >>> 0; return COLS[h % COLS.length]; }
+    var soon = act.length ? act[0] : null;
+    var html = '<div class="glass hero"><small>УХОДИТ В МЕСЯЦ</small><div class="num">' + fmt(m) + '</div>' +
+      '<small>' + fmt(y) + ' в год · ' + act.length + ' ' + (act.length === 1 ? "подписка" : "подписок") + '</small>' +
+      (soon ? '<div class="bar"><i style="width:' + Math.max(8, Math.min(100, Math.round(100 - Math.max(0, daysLeft(soon.next)) * 100 / 31))) + '%"></i></div>' +
+        '<small class="near">Ближайшее: ' + esc(soon.name) + ', ' + (daysLeft(soon.next) <= 0 ? "сегодня" : daysLeft(soon.next) === 1 ? "завтра" : fmtDate(soon.next)) + ', ' + fmt(soon.price) + '</small>' : '') +
+      '</div>';
     if (!act.length) {
       html += '<div class="empty">Пока пусто. Открой каталог или сканер — добавь подписку, и посчитаем, сколько уходит.</div>';
+    } else {
+      html += '<div class="sec">Скоро спишут</div><div class="grp glass">';
+      act.forEach(function(i){
+        var dl = daysLeft(i.next);
+        var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : dl === 1 ? "завтра" : fmtDate(i.next));
+        var tag = i.trial ? ' <span class="badge trial">ПРОБНЫЙ</span>' : "";
+        var sub = i.trial ? "пробный до " + fmtDate(i.next) : tail + (i.period === "year" ? " · раз в год" : "");
+        html += '<div class="lrow"><span class="dot" style="background:' + colOf(i.name) + '"></span>' +
+          '<div class="txt"><b>' + esc(i.name) + tag + '</b><small>' + sub + '</small></div>' +
+          '<span class="price">' + fmt(i.price) + '</span>' +
+          '<button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
+      });
+      html += '</div>';
     }
-    act.forEach(function(i){
-      var dl = daysLeft(i.next);
-      var tail = dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн.");
-      var tag = i.trial ? ' <span class="badge trial">ПРОБНЫЙ</span>' : "";
-      var sub = i.trial
-        ? "пробный до " + fmtDate(i.next) + " · спишут " + fmt(i.price)
-        : fmt(i.price) + (i.period === "year" ? " / год" : " / мес") + ' · ' + fmtDate(i.next) + ' · ' + tail;
-      html += '<div class="row glass"><span class="emoji">' + (i.emoji || "") + '</span>' +
-        '<div class="txt"><b>' + i.name + tag + '</b><small>' + sub +
-        '</small></div><button class="mini" data-cancel="' + i.id + '">Отменил</button></div>';
-    });
     $("mine-list").innerHTML = html;
     var btns = document.querySelectorAll("[data-cancel]");
     for (var i = 0; i < btns.length; i++) {
@@ -1205,7 +1243,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
       var tail = i.trial ? "конец пробного" : (dl < 0 ? "просрочено" : (dl === 0 ? "сегодня" : "через " + dl + " дн."));
       return '<div class="calrow glass' + (soon ? " soon" : "") + '">' +
         '<div class="date"><b>' + fmtDate(i.next) + '</b><small>' + tail + '</small></div>' +
-        '<div class="txt"><b>' + (i.emoji || "") + " " + i.name + '</b><small>' + fmt(i.price) + '</small></div></div>';
+        '<div class="txt"><b>' + esc(i.name) + '</b><small>' + fmt(i.price) + '</small></div></div>';
     }).join("");
   }
 
@@ -1383,7 +1421,8 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
   }
 
   $("backdrop").addEventListener("click", closeSheet);
-  $("q").addEventListener("input", function(){ try { renderCatalog(); } catch(e){} });
+  $("q").addEventListener("input", function(){ try { curCat = ""; renderCatalog(); } catch(e){} });
+  $("back-home").addEventListener("click", function(){ click(400); curCat = ""; $("q").value = ""; renderCatalog(); });
   $("scan-go").addEventListener("click", scanGo);
 
   boot();
