@@ -458,6 +458,10 @@ async def db_connect():
             """
         )
     log.info("DB connected")
+    try:
+        await support_init()
+    except Exception as e:
+        log.warning("support table failed: %s", e)
 
 
 async def load_store():
@@ -1135,7 +1139,7 @@ li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;heigh
         .then(function(r){
           if (r && r.ok) { closeSheet(); toast("Спасибо, получили"); return; }
           btn.disabled = false; btn.textContent = "Отправить";
-          var m = { not_configured: "Поддержка ещё не подключена. Напиши напрямую владельцу бота.", rate_limited: "Слишком часто. Попробуй через 10 минут.", send_failed: "Не получилось отправить, попробуй позже." };
+          var m = { not_configured: "Поддержка временно недоступна, попробуй позже.", rate_limited: "Слишком часто. Попробуй через 10 минут.", save_failed: "Не получилось отправить, попробуй позже." };
           toast(m[r && r.error] || "Не получилось отправить, попробуй позже.");
         })
         .catch(function(){ btn.disabled = false; btn.textContent = "Отправить"; toast("Нет связи. Попробуй позже."); });
@@ -1658,9 +1662,10 @@ def scan_rate_ok(ip):
     return True
 
 
-SUPPORT_CHAT_ID = os.environ.get("SUPPORT_CHAT_ID", "").strip()
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "").strip()
 SUPPORT_KINDS = {"outdated": "Инструкция устарела", "missing": "Нужен новый сервис", "other": "Вопрос или идея"}
 _support_hits = {}
+_admin_fails = {}
 
 
 def support_rate_ok(uid):
@@ -1677,6 +1682,26 @@ def support_rate_ok(uid):
     return True
 
 
+async def support_init():
+    if not pool:
+        return
+    async with pool.acquire() as con:
+        await con.execute(
+            """
+            CREATE TABLE IF NOT EXISTS support_reports (
+                id       BIGSERIAL PRIMARY KEY,
+                created  BIGINT NOT NULL,
+                user_id  BIGINT NOT NULL,
+                username TEXT,
+                kind     TEXT NOT NULL,
+                service  TEXT,
+                body     TEXT,
+                status   TEXT NOT NULL DEFAULT 'new'
+            )
+            """
+        )
+
+
 async def handle_support(request):
     try:
         body = await request.json()
@@ -1685,7 +1710,7 @@ async def handle_support(request):
     user = validate_init_data(str(body.get("init_data") or ""))
     if not user:
         return web.json_response({"ok": False, "error": "auth"}, status=401)
-    if not SUPPORT_CHAT_ID:
+    if not pool:
         return web.json_response({"ok": False, "error": "not_configured"})
     if not support_rate_ok(user["id"]):
         return web.json_response({"ok": False, "error": "rate_limited"}, status=429)
@@ -1696,19 +1721,79 @@ async def handle_support(request):
     service = " ".join(str(body.get("service") or "").split())[:80]
     if kind == "other" and len(text) < 3:
         return web.json_response({"ok": False, "error": "empty"}, status=400)
-    who = ("@" + user["username"]) if user.get("username") else str(user.get("first_name") or "без имени")
-    msg = "📨 <b>" + html.escape(SUPPORT_KINDS[kind]) + "</b>\n"
-    if service:
-        msg += "Сервис: <b>" + html.escape(service) + "</b>\n"
-    if text:
-        msg += html.escape(text) + "\n"
-    msg += "\nОт: " + html.escape(who) + " (id " + str(user["id"]) + ")"
     try:
-        await application.bot.send_message(chat_id=int(SUPPORT_CHAT_ID), text=msg, parse_mode="HTML")
+        async with pool.acquire() as con:
+            await con.execute(
+                "INSERT INTO support_reports (created, user_id, username, kind, service, body) VALUES ($1,$2,$3,$4,$5,$6)",
+                int(time.time()), int(user["id"]), user.get("username") or "", kind, service, text,
+            )
     except Exception as e:
-        log.warning("support send failed: %s", e)
-        return web.json_response({"ok": False, "error": "send_failed"})
+        log.warning("support save failed: %s", e)
+        return web.json_response({"ok": False, "error": "save_failed"})
+    try:
+        await application.bot.send_message(
+            chat_id=int(user["id"]),
+            text="Получили: «" + SUPPORT_KINDS[kind] + "»" + (" — " + service if service else "") +
+                 ". Спасибо! Разберёмся и поправим инструкции.",
+        )
+    except Exception as e:
+        log.info("support ack failed: %s", e)
     return web.json_response({"ok": True})
+
+
+def admin_ok(request):
+    """Токен в заголовке Authorization: Bearer ..., сравнение за постоянное время, 10 неудач за 10 минут с IP — блок."""
+    if not ADMIN_TOKEN:
+        return False
+    ip = client_ip(request)
+    now = time.time()
+    fails = [t for t in _admin_fails.get(ip, []) if now - t < 600]
+    if len(fails) >= 10:
+        _admin_fails[ip] = fails
+        return False
+    got = request.headers.get("Authorization", "")
+    ok = got.startswith("Bearer ") and hmac.compare_digest(got[7:].strip().encode(), ADMIN_TOKEN.encode())
+    if not ok:
+        fails.append(now)
+        _admin_fails[ip] = fails
+        if len(_admin_fails) > 2000:
+            for k in [k for k, v in _admin_fails.items() if not v or now - v[-1] >= 600]:
+                _admin_fails.pop(k, None)
+    return ok
+
+
+async def handle_admin_reports(request):
+    if not admin_ok(request):
+        return web.json_response({"ok": False}, status=401)
+    if not pool:
+        return web.json_response({"ok": False, "error": "no_db"}, status=503)
+    status = request.query.get("status", "new")
+    if status not in ("new", "done", "all"):
+        status = "new"
+    q = "SELECT id, created, user_id, username, kind, service, body, status FROM support_reports"
+    args = []
+    if status != "all":
+        q += " WHERE status = $1"
+        args.append(status)
+    q += " ORDER BY id DESC LIMIT 200"
+    async with pool.acquire() as con:
+        rows = await con.fetch(q, *args)
+    return web.json_response({"ok": True, "reports": [dict(r) for r in rows]})
+
+
+async def handle_admin_resolve(request):
+    if not admin_ok(request):
+        return web.json_response({"ok": False}, status=401)
+    if not pool:
+        return web.json_response({"ok": False, "error": "no_db"}, status=503)
+    try:
+        body = await request.json()
+        ids = [int(x) for x in (body.get("ids") or [])][:500]
+    except Exception:
+        return web.json_response({"ok": False, "error": "bad_request"}, status=400)
+    async with pool.acquire() as con:
+        await con.execute("UPDATE support_reports SET status = 'done' WHERE id = ANY($1::bigint[])", ids)
+    return web.json_response({"ok": True, "done": len(ids)})
 
 
 async def handle_scan(request):
@@ -1877,6 +1962,8 @@ async def main():
     app.router.add_post("/api/me", handle_me)
     app.router.add_post("/api/scan", handle_scan)
     app.router.add_post("/api/support", handle_support)
+    app.router.add_get("/api/admin/reports", handle_admin_reports)
+    app.router.add_post("/api/admin/reports/done", handle_admin_resolve)
     app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/" + TOKEN, handle_webhook)
 
